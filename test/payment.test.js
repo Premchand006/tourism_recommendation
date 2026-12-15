@@ -12,7 +12,7 @@
   const path = require("path");
   const Payment = require("../models/Payment");
   const Booking = require("../models/Booking");
-  const VisitedPlaces = require("../models/visited");
+  const VisitedPlaces = require("../models/Visited");
   const Reservation = require("../models/Reservation");
   const Destination = require("../models/Destination"); // Added import
   const nodemailer = require("nodemailer");
