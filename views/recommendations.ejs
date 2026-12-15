@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .rec-header { padding: 2.5rem 2rem 1rem; max-width: 1200px; margin: 0 auto; }
+    .rec-header h1 { color: var(--dark-color); font-size: 2rem; }
+    .rec-header p { color: #555; }
+    .rec-layout { display: grid; grid-template-columns: 300px 1fr; gap: 2rem; max-width: 1200px; margin: 0 auto; padding: 1rem 2rem 3rem; }
+    @media (max-width: 860px) { .rec-layout { grid-template-columns: 1fr; } }
+    .pref-panel { background: #fff; border-radius: 10px; padding: 1.25rem; box-shadow: 0 2px 8px rgba(0,0,0,.06); align-self: start; position: sticky; top: 4.5rem; }
+    .pref-panel h2 { font-size: 1.1rem; margin-bottom: .75rem; color: var(--dark-color); }
+    .pref-panel fieldset { border: 0; margin-bottom: 1rem; }
+    .pref-panel legend { font-weight: 600; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: #666; margin-bottom: .4rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .chip input { position: absolute; opacity: 0; pointer-events: none; }
+    .chip span { display: inline-block; padding: .25rem .65rem; border: 1px solid #ccd; border-radius: 999px; font-size: .85rem; cursor: pointer; text-transform: capitalize; user-select: none; }
+    .chip input:checked + span { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+    .chip input:focus-visible + span { outline: 2px solid var(--dark-color); outline-offset: 2px; }
+    .pref-panel button { width: 100%; padding: .6rem; border: 0; border-radius: 6px; background: var(--dark-color); color: #fff; font-weight: 600; cursor: pointer; }
+    .pref-panel button:hover { background: var(--primary-color); }
+    .notice { padding: .7rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: .95rem; }
+    .notice.info { background: #e8f4f2; color: #1d6b61; }
+    .notice.success { background: #e6f6ea; color: #1e6b33; }
+    .notice.error { background: #fdecea; color: #8a2b1d; }
+    .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.25rem; }
+    .rec-card { background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.06); display: flex; flex-direction: column; }
+    .rec-card img { width: 100%; height: 170px; object-fit: cover; background: #dde; }
+    .rec-body { padding: 1rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
+    .rec-title { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+    .rec-title h3 { font-size: 1.1rem; color: var(--dark-color); }
+    .rec-loc { font-size: .85rem; color: #777; }
+    .match { font-weight: 700; color: var(--primary-color); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .meter { height: 6px; background: #eef; border-radius: 3px; overflow: hidden; }
+    .meter > div { height: 100%; background: var(--primary-color); }
+    .reasons { font-size: .85rem; color: #444; padding-left: 1rem; list-style: disc; }
+    .rec-actions { margin-top: auto; display: flex; gap: .5rem; }
+    .rec-actions a { flex: 1; text-align: center; padding: .45rem; border-radius: 6px; font-size: .9rem; }
+    .rec-actions .primary { background: var(--primary-color); color: #fff; }
+    .rec-actions .secondary { border: 1px solid var(--primary-color); }
+    .empty { text-align: center; padding: 3rem 1rem; color: #666; }
+    .site-footer { text-align: center; padding: 1.5rem; color: #777; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <%- include('partials/navbar') %>
+
+  <header class="rec-header">
+    <h1>Recommended for you</h1>
+    <p>Ranked by your saved preferences, your favourites, the places you've visited and how you rated them.</p>
+  </header>
+
+  <div class="rec-layout">
+    <aside class="pref-panel">
+      <h2>Your travel preferences</h2>
+      <% const pref = preference || {}; const has = (list, v) => Array.isArray(list) && list.includes(v); %>
+      <form method="POST" action="/recommendations/preferences">
+        <fieldset>
+          <legend>Destination type</legend>
+          <div class="chips">
+            <% options.categories.forEach(c => { %>
+              <label class="chip"><input type="checkbox" name="categories" value="<%= c %>" <%= has(pref.categories, c) ? 'checked' : '' %>><span><%= c %></span></label>
+            <% }) %>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Budget</legend>
+          <div class="chips">
+            <% const budgetPref = pref.budget === 'luxury' ? 'high' : pref.budget; %>
+            <label class="chip"><input type="radio" name="budget" value="" <%= !budgetPref ? 'checked' : '' %>><span>any</span></label>
+            <% options.budgets.forEach(b => { %>
+              <label class="chip"><input type="radio" name="budget" value="<%= b %>" <%= budgetPref === b ? 'checked' : '' %>><span><%= b %></span></label>
+            <% }) %>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>When you travel</legend>
+          <div class="chips">
+            <% options.seasons.forEach(s => { %>
+              <label class="chip"><input type="checkbox" name="preferredSeasons" value="<%= s %>" <%= has(pref.preferredSeasons, s) ? 'checked' : '' %>><span><%= s %></span></label>
+            <% }) %>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Activities</legend>
+          <div class="chips">
+            <% options.activities.forEach(a => { %>
+              <label class="chip"><input type="checkbox" name="preferredActivities" value="<%= a %>" <%= has(pref.preferredActivities, a) ? 'checked' : '' %>><span><%= a.replace(/_/g, ' ') %></span></label>
+            <% }) %>
+          </div>
+        </fieldset>
+        <button type="submit">Save &amp; refresh</button>
+      </form>
+    </aside>
+
+    <main>
+      <% if (error) { %><div class="notice error"><%= error %></div><% } %>
+      <% if (saved) { %><div class="notice success">Preferences saved. Your recommendations have been updated.</div><% } %>
+      <% if (coldStart) { %>
+        <div class="notice info">We don't know your taste yet, so these are the top-rated destinations. Pick a few preferences, or favourite places you like, to personalise this list.</div>
+      <% } else { %>
+        <div class="notice info">Based on <%= preference ? 'your saved preferences' : 'your activity' %><% if (signals.liked) { %> and <%= signals.liked %> destination<%= signals.liked === 1 ? '' : 's' %> you've liked or visited<% } %>. Places you've already visited are left out.</div>
+      <% } %>
+
+      <% if (!recommendations.length) { %>
+        <div class="empty">No destinations yet. Run <code>npm run seed</code> to load the sample catalogue.</div>
+      <% } else { %>
+        <div class="rec-grid">
+          <% recommendations.forEach(dest => { %>
+            <article class="rec-card">
+              <img src="<%= dest.image %>" alt="<%= dest.name %>" loading="lazy">
+              <div class="rec-body">
+                <div class="rec-title">
+                  <h3><%= dest.name %></h3>
+                  <span class="match" title="Match score"><%= dest.matchScore %>% match</span>
+                </div>
+                <div class="meter" aria-hidden="true"><div style="width: <%= Math.max(0, Math.min(100, dest.matchScore)) %>%"></div></div>
+                <div class="rec-loc"><%= dest.location && dest.location.city %>, <%= dest.location && dest.location.country %> &middot; <%= dest.budget %> budget</div>
+                <% if (dest.reasons && dest.reasons.length) { %>
+                  <ul class="reasons">
+                    <% dest.reasons.slice(0, 3).forEach(r => { %><li><%= r %></li><% }) %>
+                  </ul>
+                <% } %>
+                <div class="rec-actions">
+                  <a class="primary" href="/destinations/<%= dest._id %>">View details</a>
+                  <a class="secondary" href="/booking?destination_name=<%= encodeURIComponent(dest.name) %>">Book</a>
+                </div>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+    </main>
+  </div>
+
+  <%- include('partials/footer') %>
+</body>
+</html>

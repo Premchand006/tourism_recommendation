@@ -1,0 +1,8 @@
+node_modules/
+.env
+.nyc_output/
+coverage/
+*.log
+# user-uploaded review images (keep the folder)
+uploads/reviews/*
+!uploads/reviews/.gitkeep
