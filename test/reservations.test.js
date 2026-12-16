@@ -7,14 +7,13 @@
   const request = require("supertest");
   const express = require("express");
   const mongoose = require("mongoose");
-  const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
   const path = require("path");
   const Reservation = require("../src/models/Reservation");
   const Destination = require("../src/models/Destination");
   
   describe("Reservation Routes", () => {
-    let app, mongoServer, agent;
+    let app, agent;
   
     const mockUser = { username: "testuser" };
   
@@ -48,16 +47,7 @@
       return await reservation.save();
     };
   
-    before(async () => {
-      mongoServer = await MongoMemoryServer.create();
-      const uri = mongoServer.getUri();
-      await mongoose.connect(uri);
-    });
   
-    after(async () => {
-      await mongoose.disconnect();
-      await mongoServer.stop();
-    });
   
     beforeEach(async () => {
       await Reservation.deleteMany({});

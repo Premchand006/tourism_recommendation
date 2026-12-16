@@ -7,12 +7,11 @@
   const request = require("supertest");
   const express = require("express");
   const mongoose = require("mongoose");
-  const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
   const Message = require("../src/models/message");
   
   describe("Message Routes", () => {
-    let app, mongoServer, agent;
+    let app, agent;
   
     const mockPayload = {
       destinationId: new mongoose.Types.ObjectId().toString(),
@@ -30,16 +29,7 @@
       return await message.save();
     };
   
-    before(async () => {
-      mongoServer = await MongoMemoryServer.create();
-      const uri = mongoServer.getUri();
-      await mongoose.connect(uri);
-    });
   
-    after(async () => {
-      await mongoose.disconnect();
-      await mongoServer.stop();
-    });
   
     beforeEach(async () => {
       await Message.deleteMany({});
