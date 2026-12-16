@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Account</title>
-    <link rel="stylesheet" href="/styles.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         * {
@@ -139,6 +138,8 @@ html{
         }
 
     </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <script src="/js/img-fallback.js"></script>
 </head>
 <body>
   <!-- Rain Effect -->
@@ -165,10 +166,15 @@ html{
             </div>
             <div class="input-group">
                 <label for="password">New Password:</label>
-                <input type="password" id="password" name="password" placeholder="Enter new password">
+                <input type="password" id="password" name="password" placeholder="Leave blank to keep current" autocomplete="new-password" minlength="6">
+            </div>
+            <div class="input-group">
+                <label for="currentPassword">Current Password:</label>
+                <input type="password" id="currentPassword" name="currentPassword" placeholder="Needed only to change password" autocomplete="current-password">
             </div>
             <button type="submit" class="btn">Update Account</button>
         </form>
+        <p style="margin-top:16px;text-align:center"><a href="/dashboard" style="color:inherit;opacity:.8">Back to dashboard</a></p>
     </div>
 
     <script>
@@ -193,7 +199,7 @@ html{
                 const response = await fetch("/edit/update-account", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ username, email, password }),
+                    body: JSON.stringify({ username, email, password, currentPassword: document.getElementById("currentPassword").value }),
                 });
                 let data = await response.json();
                 if (response.ok) {

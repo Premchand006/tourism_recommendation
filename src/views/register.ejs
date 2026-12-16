@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign Up</title>
-    <link rel="stylesheet" href="/styles.css">
+    <title>Create account · Wanderlust</title>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         * {
@@ -170,9 +169,14 @@ html{
             align-items: center;
             justify-content: center;
         }
+        .form-message { min-height: 1.2em; margin: 0 0 12px; font-size: 14px; text-align: center; }
+        .form-message.error { color: #fca5a5; }
+        .form-message.success { color: #86efac; }
 
 
     </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <script src="/js/img-fallback.js"></script>
 </head>
 <body>
     <!-- Rain Effect -->
@@ -189,10 +193,11 @@ html{
     <div class="container">
         <h1>Sign Up</h1>
         <p>Create your account</p>
-        <form action="/register" method="POST" onsubmit="return validateForm(event)">
+        <p id="formMessage" class="form-message" role="alert" aria-live="polite"></p>
+        <form id="registerForm" action="/register" method="POST" onsubmit="return validateForm(event)">
             <div class="input-group">
                 <label for="username">Username</label>
-                <input type="text" name="username" id="username" required>
+                <input type="text" name="username" id="username" autocomplete="username" minlength="3" maxlength="30" pattern="[A-Za-z0-9_.\-]{3,30}" title="3-30 characters: letters, numbers, dot, dash or underscore" required>
             </div>
             <div class="input-group">
                 <label for="email">Email</label>
@@ -200,11 +205,11 @@ html{
             </div>
             <div class="input-group">
                 <label for="password">Password</label>
-                <input type="password" name="password" id="password" required>
+                <input type="password" name="password" id="password" autocomplete="new-password" minlength="6" required>
             </div>
             <div class="input-group">
                 <label for="confirmPassword">Confirm Password</label>
-                <input type="password" name="confirmPassword" id="confirmPassword" required>
+                <input type="password" name="confirmPassword" id="confirmPassword" autocomplete="new-password" minlength="6" required>
             </div>
             <button type="submit" class="btn">Sign Up</button>
         </form>
@@ -212,40 +217,40 @@ html{
     </div>
     <script>
         async function validateForm(event) {
-            event.preventDefault(); // Prevent default form submission
-    
-            let username = document.getElementById("username").value;
-            let email = document.getElementById("email").value;
-            let password = document.getElementById("password").value;
-            let confirmPassword = document.getElementById("confirmPassword").value;
-    
+            event.preventDefault();
+            const msg = document.getElementById("formMessage");
+            const show = (text, kind) => { msg.textContent = text; msg.className = "form-message " + (kind || "error"); };
+            const username = document.getElementById("username").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+            const confirmPassword = document.getElementById("confirmPassword").value;
+
             if (password !== confirmPassword) {
-                console.error("🔥 Error: Passwords do not match!");
-                return;
+                show("Passwords do not match.");
+                return false;
             }
-    
-            let userData = { username, email, password };
-    
+
+            const btn = document.querySelector("#registerForm button[type=submit]");
+            btn.disabled = true;
+            btn.textContent = "Creating account...";
             try {
-                let response = await fetch("/register", {
+                const response = await fetch("/register", {
                     method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify(userData)
+                    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                    body: JSON.stringify({ username, email, password })
                 });
-    
-                let result = await response.json(); // Parse JSON response
-    
-                if (response.ok) {
-                    window.location.href = "/dashboard"; // Redirect on success
-                } else {
-                    alert("User already exists!");
-                    console.error("🔥 Registration Failed:", result.error || "Something went wrong.");
+                const result = await response.json().catch(() => ({}));
+                if (response.ok && result.success) {
+                    window.location.href = result.redirect || "/dashboard";
+                    return false;
                 }
+                show(result.error || "Registration failed. Please try again.");
             } catch (error) {
-                console.error("🔥 Registration Error:", error); // Only log the error in the console
+                show("Network error. Check your connection and try again.");
             }
+            btn.disabled = false;
+            btn.textContent = "Sign Up";
+            return false;
         }
     </script>
     <script>

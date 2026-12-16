@@ -1,261 +1,268 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
-const passport = require('passport');
+const crypto = require('crypto');
 const User = require('../models/User');
-const crypto = require("crypto");
-const Preference = require('../models/Preference');
 const Destination = require('../models/Destination');
-const { ensureAuthenticated } = require('../middleware/auth');
-const nodemailer = require("nodemailer");
+const { ensureAuthenticated, safeNextUrl } = require('../middleware/auth');
+const mailer = require('../config/mailer');
 
-// ✅ Nodemailer Setup
-const transporter = nodemailer.createTransport({
-  service: "Gmail",
-  auth: {
-    user: process.env.EMAIL, // Your email
-    pass: process.env.EMAIL_PASSWORD, // Your email password
-  },
-});
+const OTP_TTL_MS = 10 * 60 * 1000;
+const USERNAME_RE = /^[A-Za-z0-9_.-]{3,30}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD = 6;
 
-// ✅ Login Page
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Store the user in a fresh session (prevents session fixation).
+const logIn = (req, user) =>
+  new Promise((resolve, reject) => {
+    req.session.regenerate((err) => {
+      if (err) return reject(err);
+      req.session.user = { id: user._id.toString(), username: user.username, email: user.email };
+      req.session.save((saveErr) => (saveErr ? reject(saveErr) : resolve()));
+    });
+  });
+
+// ── Login / register pages ────────────────────────────────────────────────
 router.get('/login', (req, res) => {
-  if (req.isAuthenticated()) {
-    console.log("Redirecting to profile");
-    return res.redirect('/profile');
-  }
-  try {
-    res.render('login', { title: 'Login' });
-  } catch (err) {
-    console.error("Error rendering login page:", err);
-    res.status(500).json({ success: false, error: "Server error" });
-  }
+  if (req.session.user) return res.redirect('/dashboard');
+  res.render('login', { title: 'Log in', next: safeNextUrl(req.query.next, '') });
 });
 
-// ✅ Register Page
-router.get('/register', async (req, res) => {
-  res.render('register');
-  console.log("recieved body:",req.body);
+router.get('/register', (req, res) => {
+  if (req.session.user) return res.redirect('/dashboard');
+  res.render('register', { title: 'Create account' });
 });
 
-// ✅ Register User
-router.post("/register", async (req, res) => {
+// ── Register ──────────────────────────────────────────────────────────────
+router.post('/register', async (req, res) => {
   try {
-    const { username, email, password } = req.body;
+    const username = (req.body.username || '').trim();
+    const email = (req.body.email || '').trim().toLowerCase();
+    const password = req.body.password || '';
 
-    let existingUser = await User.findOne({ email });
-    if (existingUser) {
-      console.error("🔥 Registration Error: User already exists");
-      return res.status(401).json({ success: false, error: "User already exists" });
+    if (!USERNAME_RE.test(username)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Username must be 3-30 characters: letters, numbers, dot, dash or underscore.',
+      });
+    }
+    if (!EMAIL_RE.test(email)) {
+      return res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
+    }
+    if (password.length < MIN_PASSWORD) {
+      return res.status(400).json({ success: false, error: `Password must be at least ${MIN_PASSWORD} characters.` });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const existing = await User.findOne({
+      $or: [{ email }, { username: new RegExp(`^${escapeRegex(username)}$`, 'i') }],
+    });
+    if (existing) {
+      const field = existing.email === email ? 'An account with this email' : 'This username';
+      return res.status(409).json({ success: false, error: `${field} already exists.` });
+    }
 
-    const newUser = new User({ username, email, password: hashedPassword });
-    await newUser.save();
+    const newUser = await User.create({ username, email, password: await bcrypt.hash(password, 10) });
+    await logIn(req, newUser);
 
-    console.log(`✅ User registered successfully: ${username}`);
-
-    res.status(201).json({ success: true, message: "User registered successfully!" });
-
+    res.status(201).json({ success: true, message: 'Account created!', redirect: '/recommendations' });
   } catch (err) {
-    console.error("🔥 Server Error:", err); // Log error in console only
-    res.status(500).json({ success: false, error: "Server error. Try again." });
+    console.error('Registration error:', err);
+    res.status(500).json({ success: false, error: 'Server error. Please try again.' });
   }
 });
 
-// ✅ Login
+// ── Login (username or email) ─────────────────────────────────────────────
 router.post('/login', async (req, res) => {
-  const { username, password } = req.body;
+  const identifier = (req.body.username || req.body.email || '').trim();
+  const password = req.body.password || '';
 
   try {
-    const user = await User.findOne({ username });
+    if (!identifier || !password) {
+      return res.status(400).json({ success: false, error: 'Enter your username (or email) and password.' });
+    }
+    const user = await User.findOne(
+      identifier.includes('@') ? { email: identifier.toLowerCase() } : { username: identifier }
+    );
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
-      console.log("🚨 Invalid login attempt for:", username);
-      return res.status(401).json({ success: false, error: "Invalid credentials" }); // ✅ Return JSON
+      return res.status(401).json({ success: false, error: 'Invalid username or password.' });
     }
 
-    // ✅ Store user details in session
-    req.session.user = {
-      id: user._id,
-      username: user.username,
-      email: user.email
-    };
-
-    console.log('✅ User logged in:', req.session.user.username);
-
-    // ✅ Return JSON response (no redirect here)
-    return res.status(200).json({ success: true, message: "Login successful!" });
+    await logIn(req, user);
+    return res.status(200).json({
+      success: true,
+      message: 'Login successful!',
+      redirect: safeNextUrl(req.body.next),
+    });
   } catch (err) {
-    console.error("🔥 Error during login:", err);
-    return res.status(500).json({ success: false, error: "Server error. Try again." });
+    console.error('Login error:', err);
+    return res.status(500).json({ success: false, error: 'Server error. Please try again.' });
   }
 });
-// ✅ Profile - there is no separate profile page; the dashboard serves that role
+
+// There is no separate profile page; the dashboard serves that role.
 router.get('/profile', ensureAuthenticated, (req, res) => res.redirect('/dashboard'));
 
-router.get("/forgot-password", (req, res) => {
-  res.render("forgot-password", { title: "Forgot Password", error: null, message: null });
+// ── Password reset with an emailed OTP ────────────────────────────────────
+const renderForgot = (res, { error = null, message = null, status = 200 } = {}) =>
+  res.status(status).render('forgot-password', { title: 'Forgot Password', error, message });
+
+router.get('/forgot-password', (req, res) => renderForgot(res));
+
+router.get('/verify-otp', (req, res) => {
+  if (!req.session.email) return res.redirect('/forgot-password');
+  res.render('verify-otp', { title: 'Verify OTP', email: req.session.email, error: null, message: null });
 });
 
-// ✅ Verify OTP - Render Page
-router.get("/verify-otp", (req, res) => {
-  if (!req.session.email) return res.redirect("/forgot-password");
-  res.render("verify-otp", { title: "Verify OTP", email: req.session.email, error: null });
+router.get('/reset-password', (req, res) => {
+  if (!req.session.email || !req.session.isOtpVerified) return res.redirect('/forgot-password');
+  res.render('reset-password', { title: 'Reset Password', email: req.session.email, error: null });
 });
 
-// ✅ Reset Password - Render Page
-router.get("/reset-password", (req, res) => {
-  if (!req.session.email || !req.session.isOtpVerified) return res.redirect("/forgot-password");
-  res.render("reset-password", { title: "Reset Password", email: req.session.email, error: null });
-});
+const issueOtp = async (user) => {
+  const otp = crypto.randomInt(100000, 1000000).toString();
+  user.otp = await bcrypt.hash(otp, 8);
+  user.otpExpires = Date.now() + OTP_TTL_MS;
+  await user.save();
+  await mailer.sendMail({
+    to: user.email,
+    subject: 'Your Wanderlust password reset code',
+    text: `Your one-time code is ${otp}. It expires in 10 minutes. If you did not ask for this, ignore this email.`,
+  });
+};
 
-// ✅ Forgot Password - Send OTP
-router.post("/forgot-password", async (req, res) => {
+router.post('/forgot-password', async (req, res) => {
   try {
-    const { email } = req.body;
+    if (!mailer.isEmailConfigured()) {
+      return renderForgot(res, {
+        status: 503,
+        error: 'Password reset by email is not available on this server yet. Please contact support.',
+      });
+    }
+    const email = (req.body.email || '').trim().toLowerCase();
     const user = await User.findOne({ email });
-
     if (!user) {
-      return res.render("forgot-password", {
-        title: "Forgot Password",
-        error: "User not found.",
-        message: null
-      });
+      return renderForgot(res, { status: 404, error: 'No account uses that email address.' });
     }
 
-    // Generate OTP
-    const otp = crypto.randomInt(100000, 999999).toString();
-    const otpExpires = Date.now() + 10 * 60 * 1000; // Expires in 10 minutes
-
-    // Store OTP in DB
-    user.otp = otp;
-    user.otpExpires = otpExpires;
-    await user.save();
-
-    // Store in session
+    await issueOtp(user);
     req.session.email = email;
-    req.session.otpExpires = otpExpires;
+    req.session.isOtpVerified = false;
+    req.session.save(() => res.redirect('/verify-otp'));
+  } catch (err) {
+    console.error('Error sending OTP:', err);
+    renderForgot(res, { status: 500, error: 'Could not send the code. Please try again.' });
+  }
+});
 
-    // Send OTP via email
-    await transporter.sendMail({
-      from: process.env.EMAIL,
-      to: user.email,
-      subject: "Password Reset OTP",
-      text: `Your OTP is: ${otp}. It expires in 10 minutes.`
+router.get('/resend-otp', async (req, res) => {
+  if (!req.session.email) return res.redirect('/forgot-password');
+  try {
+    const user = await User.findOne({ email: req.session.email });
+    if (!user) return res.redirect('/forgot-password');
+    await issueOtp(user);
+    res.render('verify-otp', {
+      title: 'Verify OTP',
+      email: req.session.email,
+      error: null,
+      message: 'A new code has been sent.',
     });
-
-    console.log(`📧 OTP Sent to ${user.email}`);
-
-    req.session.save(() => res.redirect("/verify-otp"));
-
   } catch (err) {
-    console.error("🔥 Error sending OTP:", err);
-    res.render("forgot-password", { title: "Forgot Password", error: "Server error. Try again.", message: null });
+    console.error('Error resending OTP:', err);
+    res.render('verify-otp', {
+      title: 'Verify OTP',
+      email: req.session.email,
+      error: 'Could not resend the code. Please try again.',
+      message: null,
+    });
   }
 });
 
-// ✅ Verify OTP
-router.post("/verify-otp", async (req, res) => {
+router.post('/verify-otp', async (req, res) => {
+  const renderError = (error) =>
+    res.status(400).render('verify-otp', { title: 'Verify OTP', email: req.session.email, error, message: null });
   try {
-    const { otp } = req.body;
+    if (!req.session.email) return res.redirect('/forgot-password');
+    const otp = String(req.body.otp || '').trim();
     const user = await User.findOne({ email: req.session.email });
 
-    if (!user || !user.otp || !user.otpExpires || user.otp !== otp || Date.now() > user.otpExpires) {
-      return res.render("verify-otp", {
-        title: "Verify OTP",
-        error: "Invalid or expired OTP. Request a new one.",
-        message: null
-      });
-    }
+    const valid =
+      user && user.otp && user.otpExpires && Date.now() <= user.otpExpires.getTime() && (await bcrypt.compare(otp, user.otp));
+    if (!valid) return renderError('Invalid or expired code. Request a new one.');
 
-    console.log(`✅ OTP Verified for ${user.email}`);
-
-    // 🛠 Store email & verification flag in session
     req.session.isOtpVerified = true;
-    req.session.save(() => res.redirect("/reset-password"));  // ✅ Ensure session is saved before redirecting
-
+    req.session.save(() => res.redirect('/reset-password'));
   } catch (err) {
-    console.error("🔥 Error verifying OTP:", err);
-    res.render("verify-otp", { title: "Verify OTP", error: "Server error. Try again.", message: null });
+    console.error('Error verifying OTP:', err);
+    renderError('Server error. Please try again.');
   }
 });
 
-
-// ✅ Reset Password
-router.post("/reset-password", async (req, res) => {
+router.post('/reset-password', async (req, res) => {
   try {
-    const { password } = req.body;
+    if (!req.session.isOtpVerified || !req.session.email) return res.redirect('/forgot-password');
 
-    if (!req.session.isOtpVerified || !req.session.email) {
-      return res.redirect("/forgot-password");  // ✅ Redirect if session data is missing
+    const password = req.body.password || '';
+    const renderError = (error, status = 400) =>
+      res.status(status).render('reset-password', { title: 'Reset Password', email: req.session.email, error });
+
+    if (password.length < MIN_PASSWORD) return renderError(`Password must be at least ${MIN_PASSWORD} characters.`);
+    if (req.body.confirmPassword !== undefined && req.body.confirmPassword !== password) {
+      return renderError('Passwords do not match.');
     }
 
     const user = await User.findOne({ email: req.session.email });
-    if (!user) {
-      return res.render("reset-password", { title: "Reset Password", error: "User not found.", message: null });
-    }
+    if (!user) return renderError('User not found.', 404);
 
-    // Hash new password
     user.password = await bcrypt.hash(password, 10);
     user.otp = null;
     user.otpExpires = null;
     await user.save();
 
-    console.log(`✅ Password Reset Successful for ${user.email}`);
-
-    // 🔥 Destroy session after password reset
-    req.session.destroy((err) => {
-      if (err) {
-        console.error("🔥 Error clearing session:", err);
-        return res.render("reset-password", {
-          title: "Reset Password",
-          error: "Error clearing session. Try logging in.",
-          message: null
-        });
-      }
-      res.redirect("/login");
-    });
-
+    req.session.destroy(() => res.redirect('/login?reset=1'));
   } catch (err) {
-    console.error("🔥 Error resetting password:", err);
-    res.render("reset-password", { title: "Reset Password", error: "Server error. Try again.", message: null });
+    console.error('Error resetting password:', err);
+    res.status(500).render('reset-password', {
+      title: 'Reset Password',
+      email: req.session.email,
+      error: 'Server error. Please try again.',
+    });
   }
 });
 
-
-
-
-// ✅ Dashboard
+// ── Dashboard ─────────────────────────────────────────────────────────────
 router.get('/dashboard', ensureAuthenticated, async (req, res) => {
-  
   try {
-    const featuredDestinations = await Destination.find().limit(6);
-
-    console.log(`✅ Dashboard loaded for user: ${req.session.user.username}`);
-
-    res.render('dashboard', { 
-      title: 'Dashboard', 
+    const [destinations, me] = await Promise.all([
+      Destination.find().select('-ratings').lean(),
+      User.findById(req.session.user.id).select('favorites').lean(),
+    ]);
+    const favoriteIds = new Set(((me && me.favorites) || []).map(String));
+    const filteredDestinations = destinations.map((d) => ({ ...d, isFavorited: favoriteIds.has(String(d._id)) }));
+    res.render('dashboard', {
+      title: 'Dashboard',
       user: req.session.user,
-      featuredDestinations 
+      filteredDestinations,
+      featuredDestinations: filteredDestinations,
     });
   } catch (err) {
-    console.error("🔥 Error loading dashboard:", err);
+    console.error('Error loading dashboard:', err);
     res.status(500).send('Server error');
   }
 });
 
-// ✅ Logout
-router.get("/logout", (req, res) => {
+// ── Logout ────────────────────────────────────────────────────────────────
+router.get('/logout', (req, res) => {
   req.session.destroy((err) => {
-      if (err) {
-          console.error("Error logging out:", err);
-          return res.status(500).send("Failed to log out");
-      }
-      res.redirect("/"); // Redirect to the home page (index.ejs)
+    if (err) {
+      console.error('Error logging out:', err);
+      return res.status(500).send('Failed to log out');
+    }
+    res.clearCookie('connect.sid');
+    res.redirect('/');
   });
 });
-
 
 module.exports = router;

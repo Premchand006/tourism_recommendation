@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> · Wanderlust</title>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      min-height: 100vh; display: grid; place-items: center; padding: 24px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #1e3a8a 0%, #0f172a 55%, #020617 100%);
+      color: #e2e8f0;
+    }
+    .card { max-width: 460px; text-align: center; }
+    .code { font-size: clamp(64px, 14vw, 112px); font-weight: 800; letter-spacing: -0.04em;
+      background: linear-gradient(135deg, #38bdf8, #818cf8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    h1 { font-size: 24px; margin: 8px 0 12px; }
+    p { color: #94a3b8; line-height: 1.6; }
+    .actions { margin-top: 28px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    a { padding: 11px 20px; border-radius: 10px; text-decoration: none; font-weight: 600; }
+    .primary { background: #2563eb; color: #fff; }
+    .primary:hover { background: #1d4ed8; }
+    .ghost { border: 1px solid #334155; color: #e2e8f0; }
+    .ghost:hover { background: #1e293b; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="code"><%= status %></div>
+    <h1><%= title %></h1>
+    <p><%= message %></p>
+    <div class="actions">
+      <% if (locals.user) { %>
+        <a class="primary" href="/dashboard">Go to dashboard</a>
+      <% } else { %>
+        <a class="primary" href="/">Back to home</a>
+      <% } %>
+      <a class="ghost" href="javascript:history.back()">Go back</a>
+    </div>
+  </main>
+</body>
+</html>

@@ -6,7 +6,8 @@ const engine = require('../services/recommendationEngine');
 
 const enumValues = (model, path) => {
   const schemaPath = model.schema.path(path);
-  return (schemaPath && (schemaPath.caster || schemaPath).enumValues) || [];
+  const inner = schemaPath && (schemaPath.embeddedSchemaType || schemaPath.caster || schemaPath);
+  return (inner && inner.enumValues) || [];
 };
 
 // Options offered on the preferences form, taken from the Preference schema.
@@ -62,7 +63,7 @@ router.post('/recommendations/preferences', ensureAuthenticated, async (req, res
     const ops = budget ? { $set: { ...update, budget } } : { $set: update, $unset: { budget: 1 } };
 
     const preference = await Preference.findOneAndUpdate({ user: req.user.username }, ops, {
-      new: true,
+      returnDocument: "after",
       upsert: true,
       runValidators: true,
     }).lean();
