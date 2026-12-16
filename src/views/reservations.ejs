@@ -188,6 +188,8 @@
             box-shadow: 0 10px 25px rgba(220, 38, 38, 0.3);
         }
     </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <script src="/js/img-fallback.js"></script>
 </head>
 <body class="bg-gray-900 text-white">
     <!-- Navbar -->
@@ -244,10 +246,8 @@
 
     <!-- Script -->
     <script>
-        console.log("Script loaded and running");
     
         document.addEventListener("DOMContentLoaded", () => {
-            console.log("DOM fully loaded, initializing script");
             fetchReservations();
     
             const dateModal = document.getElementById("dateModal");
@@ -262,7 +262,6 @@
             }
     
             async function fetchReservations() {
-                console.log("fetchReservations started");
                 const reservationsList = document.getElementById("reservationsList");
                 if (!reservationsList) {
                     console.error("reservationsList element not found");
@@ -271,24 +270,20 @@
                 reservationsList.innerHTML = '<p class="text-gray-400 text-center">Loading reservations...</p>';
     
                 try {
-                    console.log("Fetching from /user-reservations");
                     const response = await fetch("/user-reservations", {
                         method: "GET",
                         headers: { "Content-Type": "application/json" },
                         credentials: "include"
                     });
     
-                    console.log("Fetch response status:", response.status);
                     if (!response.ok) {
                         const errorText = await response.text();
                         throw new Error(`HTTP error! Status: ${response.status}, Message: ${errorText}`);
                     }
                     const reservations = await response.json();
-                    console.log("Fetched reservations:", reservations);
     
                     reservationsList.innerHTML = "";
                     if (!reservations || reservations.length === 0) {
-                        console.log("No reservations found");
                         reservationsList.innerHTML = `
                             <div class="empty-card">
                                 <i class="fas fa-calendar-alt fa-4x mb-4 opacity-70 text-[var(--gradient-accent)]"></i>
@@ -301,7 +296,6 @@
                     reservations.forEach(reservation => {
                         const visitDate = new Date(reservation.visit_date).toLocaleDateString();
                         const destinationName = reservation.destination_id?.name || "Unknown Destination";
-                        console.log("Rendering:", reservation._id, "Destination:", destinationName);
     
                         const card = document.createElement("div");
                         card.classList.add("reservation-card");
@@ -326,7 +320,6 @@
                         btn.addEventListener("click", () => {
                             const reservationId = btn.getAttribute("data-reservation-id");
                             const reservation = reservations.find(r => r._id === reservationId);
-                            console.log("Opening modal for:", reservationId);
                             openChangeDateModal(reservationId, reservation);
                         });
                     });
@@ -338,17 +331,14 @@
         if (confirm("Are you sure you want to cancel this reservation?")) {
             try {
                 const url = `/api/reservations/cancel/${reservationId}`; // Or use absolute URL
-                console.log("Sending DELETE request to:", url);
                 const response = await fetch(url, {
                     method: "DELETE",
                     headers: { "Content-Type": "application/json" },
                     credentials: "include"
                 });
 
-                console.log("Response status:", response.status);
                 if (!response.ok) {
                     const errorText = await response.text();
-                    console.log("Error response:", errorText);
                     throw new Error(`HTTP error! Status: ${response.status}, Message: ${errorText}`);
                 }
 
@@ -384,7 +374,6 @@
                     if (newDate) {
                         try {
                             const url = `/api/reservations/update-date/${reservationId}`;
-                            console.log("Sending PUT request to:", url, "with date:", newDate);
                             const response = await fetch(url, {
                                 method: "PUT",
                                 headers: { "Content-Type": "application/json" },
@@ -392,7 +381,6 @@
                                 credentials: "include"
                             });
     
-                            console.log("PUT response status:", response.status);
                             if (!response.ok) {
                                 const errorText = await response.text();
                                 throw new Error(`HTTP error! Status: ${response.status}, Message: ${errorText}`);

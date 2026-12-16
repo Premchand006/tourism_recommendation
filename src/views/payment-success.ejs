@@ -295,6 +295,8 @@
             }
         }
     </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <script src="/js/img-fallback.js"></script>
 </head>
 <body>
     <div class="container payment-success">
@@ -356,7 +358,8 @@
 
         <div class="btn-group">
             <button id="download-pdf" class="btn"><i class="fas fa-download"></i> Download Receipt</button>
-            <a href="/" class="btn"><i class="fas fa-home"></i> Visited Places</a>
+            <a href="/reservations" class="btn"><i class="fas fa-calendar-check"></i> My Reservations</a>
+            <a href="/dashboard" class="btn"><i class="fas fa-compass"></i> Keep exploring</a>
         </div>
     </div>
 
@@ -368,25 +371,17 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
             btn.disabled = true;
 
-            const data = {
-                transactionId: "<%= transactionId %>",
-                booking_id: "<%= bookingId %>",
-                username: "<%= username %>",
-                destination: "<%= destination %>",
-                visitDate: "<%= visitDate %>",
-                hotelPrice: "<%= hotelPrice %>",
-                flightPrice: "<%= flightPrice %>",
-                totalAmount: "<%= totalAmount %>",
-                paymentMethod: "<%= paymentMethod %>",
-                date: "<%= date %>"
-            };
+            const data = { transactionId: <%- JSON.stringify(transactionId).replace(/</g, '\\u003c') %> };
 
             fetch("/payment/download-pdf", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(data)
             })
-            .then(response => response.blob())
+            .then(response => {
+                if (!response.ok) throw new Error("Could not generate the receipt");
+                return response.blob();
+            })
             .then(blob => {
                 btn.innerHTML = originalBtnText;
                 btn.disabled = false;
