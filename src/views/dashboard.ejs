@@ -2215,10 +2215,10 @@
                                            class="place-card-btn btn-share">
                                             <i class="fas fa-share"></i> Share
                                         </a>
-                                        <button class="btn-favorite inline-block px-4 py-2 rounded-lg text-white <%= dest.isFavorited ? 'bg-red-500 active' : 'bg-gray-500' %>" 
-                                            data-place="<%= dest._id %>">
-                                        <i class="fas fa-heart <%= dest.isFavorited ? '' : 'hidden' %>"></i> <%= dest.isFavorited ? 'Unfavorite' : 'Favorite' %>
-                                    </button>
+                                        <button type="button" class="btn-favorite <%= dest.isFavorited ? 'active' : '' %>" data-place="<%= dest._id %>"
+                                            aria-pressed="<%= dest.isFavorited ? 'true' : 'false' %>" aria-label="<%= dest.isFavorited ? 'Remove from favourites' : 'Add to favourites' %>" title="<%= dest.isFavorited ? 'Remove from favourites' : 'Add to favourites' %>">
+                                            <i class="<%= dest.isFavorited ? 'fas' : 'far' %> fa-heart" aria-hidden="true"></i>
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -2704,14 +2704,19 @@
                                 <a href="/friends?dest_id=${esc(dest._id)}&dest_name=${encodeURIComponent(dest.name)}" class="place-card-btn btn-share">
                                     <i class="fas fa-share"></i> Share
                                 </a>
-                                <button class="btn-favorite inline-block px-4 py-2 rounded-lg text-white ${dest.isFavorited ? 'bg-red-500 active' : 'bg-gray-500'}" data-place="${esc(dest._id)}" aria-pressed="${dest.isFavorited ? 'true' : 'false'}">
-                                    <i class="fas fa-heart ${dest.isFavorited ? '' : 'hidden'}"></i> ${dest.isFavorited ? 'Unfavorite' : 'Favorite'}
+                                <button type="button" class="btn-favorite ${dest.isFavorited ? 'active' : ''}" data-place="${esc(dest._id)}"
+                                    aria-pressed="${dest.isFavorited ? 'true' : 'false'}" aria-label="${favLabel(dest.isFavorited)}" title="${favLabel(dest.isFavorited)}">
+                                    <i class="${dest.isFavorited ? 'fas' : 'far'} fa-heart" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
                     `;
                     container.appendChild(destCard);
                 });
+            }
+
+            function favLabel(on) {
+                return on ? 'Remove from favourites' : 'Add to favourites';
             }
 
             // One delegated listener for every favourite button (server- or JS-rendered).
@@ -2733,10 +2738,10 @@
                     if (!response.ok || !data.success) throw new Error(data.error || 'Failed to update favorite');
 
                     btn.classList.toggle('active', makeFavorite);
-                    btn.classList.toggle('bg-red-500', makeFavorite);
-                    btn.classList.toggle('bg-gray-500', !makeFavorite);
                     btn.setAttribute('aria-pressed', String(makeFavorite));
-                    btn.innerHTML = `<i class="fas fa-heart ${makeFavorite ? '' : 'hidden'}"></i> ${makeFavorite ? 'Unfavorite' : 'Favorite'}`;
+                    btn.setAttribute('aria-label', favLabel(makeFavorite));
+                    btn.setAttribute('title', favLabel(makeFavorite));
+                    btn.innerHTML = `<i class="${makeFavorite ? 'fas' : 'far'} fa-heart" aria-hidden="true"></i>`;
                 } catch (error) {
                     console.error('Error toggling favorite:', error);
                     alert('Could not update favourites: ' + error.message);
