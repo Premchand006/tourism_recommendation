@@ -111,6 +111,10 @@ const DestinationSchema = new mongoose.Schema({
       default: Date.now
     }
   }],
+  featured: {
+    type: Boolean,
+    default: false
+  },
   averageRating: {
     type: Number,
     default: 0,

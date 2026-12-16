@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title><%= destination.name %> - Unforgettable Journeys</title>
+    <title><%= destination.name %> · Wanderlust</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Poppins:wght@300;400;500;600&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.skypack.dev/gsap@3.12.0"></script>
-    <script src="https://cdn.skypack.dev/gsap@3.12.0/ScrollTrigger"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
     <style>
         :root {
             /* Light mode variables */
@@ -108,6 +108,32 @@
             position: relative;
         }
 
+        .detail-actions {
+            position: fixed; top: 20px; left: 20px; z-index: 1000;
+            display: flex; gap: 10px; flex-wrap: wrap;
+        }
+        .detail-action {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 10px 16px; border-radius: 999px; border: none; cursor: pointer;
+            background: rgba(15, 23, 42, 0.72); color: #fff; font: 600 14px/1 Poppins, sans-serif;
+            text-decoration: none; backdrop-filter: blur(8px); box-shadow: 0 4px 14px rgba(0,0,0,.25);
+            transition: transform .2s ease, background .2s ease;
+        }
+        .detail-action:hover { transform: translateY(-2px); background: rgba(15, 23, 42, 0.9); }
+        .detail-action.is-fav i { color: #f43f5e; }
+        @media (max-width: 600px) { .detail-action span { display: none; } }
+        .similar-section { margin: 60px 0 20px; }
+        .similar-title { font-size: 1.6rem; margin-bottom: 20px; text-align: center; }
+        .similar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+        .similar-card {
+            display: block; border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit;
+            background: rgba(127,127,127,.08); box-shadow: 0 6px 18px rgba(0,0,0,.12); transition: transform .2s ease;
+        }
+        .similar-card:hover { transform: translateY(-4px); }
+        .similar-card img { width: 100%; height: 150px; object-fit: cover; display: block; }
+        .similar-card .body { padding: 12px 14px; }
+        .similar-card h4 { margin: 0 0 4px; font-size: 1.05rem; }
+        .similar-card p { margin: 0; font-size: .85rem; opacity: .75; }
         .theme-toggle {
             position: fixed;
             top: 20px;
@@ -978,8 +1004,21 @@
             }
         }
     </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <script src="/js/img-fallback.js"></script>
 </head>
 <body>
+    <nav class="detail-actions" aria-label="Destination actions">
+        <a href="<%= locals.user ? '/dashboard' : '/' %>" class="detail-action"><i class="fas fa-arrow-left"></i> <span>Back</span></a>
+        <% if (locals.user) { %>
+            <button type="button" class="detail-action fav-toggle <%= locals.isFavorited ? 'is-fav' : '' %>" data-id="<%= destination._id %>" aria-pressed="<%= locals.isFavorited ? 'true' : 'false' %>">
+                <i class="fas fa-heart"></i> <span><%= locals.isFavorited ? 'Saved' : 'Save' %></span>
+            </button>
+            <a href="/friends?dest_id=<%= destination._id %>&dest_name=<%= encodeURIComponent(destination.name) %>" class="detail-action"><i class="fas fa-share"></i> <span>Share</span></a>
+        <% } else { %>
+            <a href="/login?next=<%= encodeURIComponent('/destinations/' + destination._id) %>" class="detail-action"><i class="fas fa-user"></i> <span>Log in to save</span></a>
+        <% } %>
+    </nav>
     <button class="theme-toggle" aria-label="Toggle dark mode">
         <i class="fas fa-moon"></i>
     </button>
@@ -1150,17 +1189,22 @@
                 </div>
             </div>
 
+            <div class="similar-section">
+                <h3 class="similar-title">You might also like</h3>
+                <div id="similarList" class="similar-grid" aria-live="polite"></div>
+            </div>
+
             <div class="cta-section">
                 <h3 class="cta-title">Ready for an Adventure?</h3>
                 <p class="cta-text">Book your journey to <%= destination.name %> today and embark on an unforgettable experience.</p>
-                <a href="/booking/booking?destination_name=<%= encodeURIComponent(destination.name) %>" class="cta-button">Book Now</a>
+                <a href="/booking?destination_name=<%= encodeURIComponent(destination.name) %>" class="cta-button">Book Now</a>
             </div>
         </div>
     </section>
 
     <footer class="footer">
         <div class="container">
-            <p>© <%= new Date().getFullYear() %> Unforgettable Journeys. All rights reserved.</p>
+            <p>© <%= new Date().getFullYear() %> Wanderlust. All rights reserved.</p>
             <p>Experience the magic of <%= destination.name %>.</p>
             <div class="social-links">
                 <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
@@ -1375,6 +1419,51 @@
                 }
             }
         });
+    </script>
+    <script>
+        (function () {
+            const DEST_ID = <%- JSON.stringify(String(destination._id)) %>;
+            const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+            fetch("/api/recommendations/similar/" + DEST_ID + "?limit=4", { headers: { Accept: "application/json" } })
+                .then(r => r.ok ? r.json() : Promise.reject())
+                .then(data => {
+                    const list = document.getElementById("similarList");
+                    const items = (data.similarDestinations || []).slice(0, 4);
+                    if (!items.length) { list.closest(".similar-section").remove(); return; }
+                    list.innerHTML = items.map(d => `
+                        <a class="similar-card" href="/destinations/${esc(d._id)}">
+                            <img src="${esc(d.image || "/images/placeholder.svg")}" alt="${esc(d.name)}" loading="lazy">
+                            <div class="body">
+                                <h4>${esc(d.name)}</h4>
+                                <p>${esc(d.location && d.location.country)} · ${esc((d.category || []).slice(0, 2).join(", "))}</p>
+                            </div>
+                        </a>`).join("");
+                })
+                .catch(() => { const sec = document.querySelector(".similar-section"); if (sec) sec.remove(); });
+
+            const fav = document.querySelector(".fav-toggle");
+            if (fav) fav.addEventListener("click", async () => {
+                const makeFav = !fav.classList.contains("is-fav");
+                fav.disabled = true;
+                try {
+                    const res = await fetch("/favorite/toggle", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", Accept: "application/json" },
+                        body: JSON.stringify({ place: DEST_ID, favorite: makeFav })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) throw new Error(data.error || "Failed");
+                    fav.classList.toggle("is-fav", makeFav);
+                    fav.setAttribute("aria-pressed", String(makeFav));
+                    fav.querySelector("span").textContent = makeFav ? "Saved" : "Save";
+                } catch (e) {
+                    alert("Could not update favourites. Please try again.");
+                } finally {
+                    fav.disabled = false;
+                }
+            });
+        })();
     </script>
 </body>
 </html>

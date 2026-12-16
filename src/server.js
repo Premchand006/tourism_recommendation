@@ -1,6 +1,7 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
 const connectDB = require("./config/db");
+const { seedDestinationsIfEmpty } = require("./data/seed");
 const Destination = require("./models/Destination");
 
 if (process.env.NODE_ENV === "production" && !process.env.SESSION_SECRET) {
@@ -18,6 +19,9 @@ const start = async () => {
     process.exit(1);
   }
 
+  // A brand-new database gets the sample catalogue so the site is usable immediately.
+  const seeded = await seedDestinationsIfEmpty();
+  if (seeded) console.log(`Empty database: seeded ${seeded} destinations.`);
   await Destination.syncIndexes();
 
   const port = process.env.PORT || 3000;

@@ -1838,6 +1838,13 @@
             border-radius: 5px;
         }
     </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <script src="/js/img-fallback.js"></script>
+  <style>
+    .slide:not([data-current]):not([data-next]):not([data-previous]),
+    .slide__bg:not([data-current]):not([data-next]):not([data-previous]),
+    .slide-info:not([data-current]):not([data-next]):not([data-previous]) { opacity: 0; pointer-events: none; }
+  </style>
 </head>
 <body class="bg-gray-900 text-white">
     <!-- Fixed Navbar -->
@@ -1847,7 +1854,7 @@
                 <a href="/" class="navbar-brand">Wanderlust</a>
             </div>
             <div class="relative flex items-center gap-4">
-                <span class="text-white font-medium"><%= user ? user.username : 'Guest' %></span>
+                <span class="text-white font-medium"><%= locals.user ? user.username : 'Guest' %></span>
                 <div class="relative">
                     <button id="profile-btn" class="flex items-center focus:outline-none" aria-label="Profile" aria-haspopup="true" aria-expanded="false">
                         <img src="https://img.icons8.com/ios-filled/50/ffffff/user.png" class="w-10 h-10 rounded-full" alt="Profile">
@@ -1895,7 +1902,7 @@
                                         <div class="p-4">
                                             <div class="flex justify-between items-center mb-3">
                                                 <h3 class="text-lg font-semibold text-white">Recent Searches</h3>
-                                                <button id="clearHistoryBtn" class="text-sm text-red-400 hover:text-red-300 transition-colors">Clear</button>
+                                                <span class="flex gap-3"><a href="/search-history" class="text-sm text-sky-400 hover:text-sky-300">View all</a><button id="clearHistoryBtn" class="text-sm text-red-400 hover:text-red-300 transition-colors">Clear</button></span>
                                             </div>
                                             <ul id="searchHistoryList" class="space-y-3 max-h-80 overflow-y-auto"></ul>
                                         </div>
@@ -1911,10 +1918,10 @@
                                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
                                     Log Out
                                 </a>
-                                <button id="deleteAccountButton" class="dropdown-item danger w-full mt-2" style="--item-index: 8">
+                                <a href="/delete-account" id="deleteAccountButton" class="dropdown-item danger w-full mt-2" style="--item-index: 8">
                                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4a1 1 0 011 1v1H9V4a1 1 0 011-1z" /></svg>
                                     Delete Account
-                                </button>
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -1925,16 +1932,20 @@
 
     <!-- Chatbot Button -->
     <div class="fixed bottom-6 right-6 z-50 flex gap-4">
-        <button id="chatbot-redirect" class="bg-blue-600 hover:bg-blue-700 p-4 rounded-full shadow-lg focus:outline-none transition-transform duration-300" title="Tourist Chatbot">
+        <% if (typeof externalTools !== 'undefined' && externalTools.chatbot) { %>
+        <a id="chatbot-redirect" href="<%= externalTools.chatbot %>" class="bg-blue-600 hover:bg-blue-700 p-4 rounded-full shadow-lg focus:outline-none transition-transform duration-300" title="Tourist Chatbot">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16h6m-7 4h8a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
-        </button>
-        <button id="translator-redirect" class="bg-green-600 hover:bg-green-700 p-4 rounded-full shadow-lg focus:outline-none transition-transform duration-300" title="Multilingual Translator">
+        </a>
+        <% } %>
+        <% if (typeof externalTools !== 'undefined' && externalTools.translator) { %>
+        <a id="translator-redirect" href="<%= externalTools.translator %>" class="bg-green-600 hover:bg-green-700 p-4 rounded-full shadow-lg focus:outline-none transition-transform duration-300" title="Multilingual Translator">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h18M9 3v2m6-2v2M3 19h18M9 21v-2m6 2v-2m-9-8h12m-9 4h6" />
             </svg>
-        </button>
+        </a>
+        <% } %>
     </div>
 
     <!-- Slider Section -->
@@ -1945,55 +1956,33 @@
                     <path d="m15 18-6-6 6-6" />
                 </svg>
             </button>
+            <% const heroSlides = (filteredDestinations || []).filter(d => d.featured).concat((filteredDestinations || []).filter(d => !d.featured)).slice(0, 6); %>
+            <% const heroState = (i) => i === 0 ? 'data-current' : i === 1 ? 'data-next' : i === heroSlides.length - 1 ? 'data-previous' : ''; %>
             <div class="slides__wrapper">
                 <div class="slides">
-                    <div class="slide" data-current>
-                        <div class="slide__inner">
-                            <div class="slide--image__wrapper">
-                                <img class="slide--image" src="https://devloop01.github.io/voyage-slider/images/scotland-mountains.jpg" alt="Highlands, Scotland" loading="lazy" />
+                    <% heroSlides.forEach((d, i) => { %>
+                        <div class="slide" <%= heroState(i) %>>
+                            <div class="slide__inner">
+                                <div class="slide--image__wrapper">
+                                    <img class="slide--image" src="<%= d.image %>" alt="<%= d.name %>, <%= d.location.country %>" />
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <div class="slide__bg" style="--bg: url(https://devloop01.github.io/voyage-slider/images/scotland-mountains.jpg)" data-current></div>
-                    <div class="slide" data-next>
-                        <div class="slide__inner">
-                            <div class="slide--image__wrapper">
-                                <img class="slide--image" src="https://devloop01.github.io/voyage-slider/images/machu-pichu.jpg" alt="Machu Pichu, Peru" loading="lazy" />
-                            </div>
-                        </div>
-                    </div>
-                    <div class="slide__bg" style="--bg: url(https://devloop01.github.io/voyage-slider/images/machu-pichu.jpg)" data-next></div>
-                    <div class="slide" data-previous>
-                        <div class="slide__inner">
-                            <div class="slide--image__wrapper">
-                                <img class="slide--image" src="https://devloop01.github.io/voyage-slider/images/chamonix.jpg" alt="Chamonix, France" loading="lazy" />
-                            </div>
-                        </div>
-                    </div>
-                    <div class="slide__bg" style="--bg: url(https://devloop01.github.io/voyage-slider/images/chamonix.jpg)" data-previous></div>
+                        <div class="slide__bg" style="--bg: url('<%= d.image %>')" <%= heroState(i) %>></div>
+                    <% }) %>
                 </div>
                 <div class="slides--infos">
-                    <div class="slide-info" data-current>
-                        <div class="slide-info--text">
-                            <span data-title>Highlands</span>
-                            <span data-subtitle>Scotland</span>
-                            <span data-description>The mountains are calling</span>
+                    <% heroSlides.forEach((d, i) => { %>
+                        <div class="slide-info" <%= heroState(i) %>>
+                            <div class="slide-info__inner">
+                                <div class="slide-info--text__wrapper">
+                                    <div data-title class="slide-info--text"><span><%= d.name %></span></div>
+                                    <div data-subtitle class="slide-info--text"><span><%= d.location.country %></span></div>
+                                    <div data-description class="slide-info--text"><span><%= (d.category || []).slice(0, 2).join(' · ') %></span></div>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="slide-info" data-next>
-                        <div class="slide-info--text">
-                            <span data-title>Machu Pichu</span>
-                            <span data-subtitle>Peru</span>
-                            <span data-description>Adventure is never far away</span>
-                        </div>
-                    </div>
-                    <div class="slide-info" data-previous>
-                        <div class="slide-info--text">
-                            <span data-title>Chamonix</span>
-                            <span data-subtitle>France</span>
-                            <span data-description>Let your dreams come true</span>
-                        </div>
-                    </div>
+                    <% }) %>
                 </div>
             </div>
             <button class="slider--btn slider--btn__next" aria-label="Next Slide">
@@ -2226,10 +2215,10 @@
                                            class="place-card-btn btn-share">
                                             <i class="fas fa-share"></i> Share
                                         </a>
-                                        <button class="btn-favorite inline-block px-4 py-2 rounded-lg text-white <%= dest.isFavorited ? 'bg-red-500 active' : 'bg-gray-500' %>" 
-                                            data-place="<%= dest._id %>">
-                                        <i class="fas fa-heart <%= dest.isFavorited ? '' : 'hidden' %>"></i> <%= dest.isFavorited ? 'Unfavorite' : 'Favorite' %>
-                                    </button>
+                                        <button type="button" class="btn-favorite <%= dest.isFavorited ? 'active' : '' %>" data-place="<%= dest._id %>"
+                                            aria-pressed="<%= dest.isFavorited ? 'true' : 'false' %>" aria-label="<%= dest.isFavorited ? 'Remove from favourites' : 'Add to favourites' %>" title="<%= dest.isFavorited ? 'Remove from favourites' : 'Add to favourites' %>">
+                                            <i class="<%= dest.isFavorited ? 'fas' : 'far' %> fa-heart" aria-hidden="true"></i>
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -2346,6 +2335,10 @@
                 next: document.querySelector(".slider--btn__next")
             };
 
+            loader.style.opacity = 0;
+            loader.style.pointerEvents = "none";
+            setTimeout(() => loader.remove(), 600);
+
             if (!slides.length || !slidesInfo.length || !slideBgs.length) {
                 console.error("Slider elements missing:", { slides, slidesInfo, slideBgs });
                 document.querySelector('.slider-section').innerHTML = 
@@ -2418,9 +2411,18 @@
 
         function setup() {
             const loaderText = document.querySelector(".loader__text");
-            const images = [...document.querySelectorAll("img")];
+            // Only wait for eagerly loaded images (the hero slider); lazy card
+            // images load on scroll. Failed images count as done, and the
+            // loader never blocks the page for more than a few seconds.
+            const images = [...document.querySelectorAll('img:not([loading="lazy"])')];
             let loadedImages = 0;
+            let started = false;
             const progress = { current: 0, target: 0 };
+            const start = () => {
+                if (started) return;
+                started = true;
+                initSlider();
+            };
 
             const updateProgress = () => {
                 loadedImages++;
@@ -2429,21 +2431,25 @@
 
             images.forEach(image => {
                 if (image.complete) updateProgress();
-                else image.onload = updateProgress;
+                else {
+                    image.addEventListener("load", updateProgress, { once: true });
+                    image.addEventListener("error", updateProgress, { once: true });
+                }
             });
 
             if (loadedImages === images.length) {
-                initSlider();
+                start();
                 return;
             }
 
-            const rafId = raf.add(({ id }) => {
-                progress.current = lerp(progress.current, progress.target, 0.06);
-                const progressPercent = Math.round(progress.current * 100);
+            setTimeout(start, 4000);
+            raf.add(({ id }) => {
+                progress.current = lerp(progress.current, progress.target, 0.08);
+                const progressPercent = Math.min(100, Math.round(progress.current * 100 + 0.5));
                 loaderText.textContent = `${progressPercent}%`;
-                if (progressPercent >= 100) {
-                    setTimeout(() => initSlider(), 500);
+                if (progressPercent >= 100 || started) {
                     raf.remove(id);
+                    setTimeout(start, 300);
                 }
             });
         }
@@ -2655,7 +2661,7 @@
                     const data = await response.json();
                     if (data.success) {
                         updateFilteredDestinations(data.destinations);
-                        saveSearchHistory(filters);
+                        if (Object.values(filters).some(Boolean)) saveSearchHistory(filters);
                     } else {
                         throw new Error(data.error || "Unknown error");
                     }
@@ -2681,66 +2687,68 @@
                     return;
                 }
 
+                const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
                 destinations.forEach(dest => {
                     const destCard = document.createElement("div");
                     destCard.classList.add("place-card");
+                    const img = dest.image || (dest.images && dest.images[0]) || "/images/placeholder.svg";
                     destCard.innerHTML = `
-                        <img src="${dest.image || dest.images[0]}" alt="${dest.name}" class="place-card-image" loading="lazy">
+                        <img src="${esc(img)}" alt="${esc(dest.name)}" class="place-card-image" loading="lazy">
                         <div class="place-card-content">
-                            <h3 class="place-card-title">${dest.name}</h3>
-                            <p class="place-card-desc">${dest.description}</p>
+                            <h3 class="place-card-title">${esc(dest.name)}</h3>
+                            <p class="place-card-desc">${esc(dest.description)}</p>
                             <div class="place-card-actions">
-                                <a href="/destinations/${dest._id}" class="place-card-btn btn-details">
+                                <a href="/destinations/${esc(dest._id)}" class="place-card-btn btn-details">
                                     <i class="fas fa-eye"></i> View Details
                                 </a>
-                                <a href="/friends?dest_id=${dest._id}&dest_name=${encodeURIComponent(dest.name)}" class="place-card-btn btn-share">
+                                <a href="/friends?dest_id=${esc(dest._id)}&dest_name=${encodeURIComponent(dest.name)}" class="place-card-btn btn-share">
                                     <i class="fas fa-share"></i> Share
                                 </a>
-                                <button class="btn-favorite ${dest.isFavorited ? 'active' : ''}" data-place="${dest._id}">
-                                    <i class="fas fa-heart"></i>
+                                <button type="button" class="btn-favorite ${dest.isFavorited ? 'active' : ''}" data-place="${esc(dest._id)}"
+                                    aria-pressed="${dest.isFavorited ? 'true' : 'false'}" aria-label="${favLabel(dest.isFavorited)}" title="${favLabel(dest.isFavorited)}">
+                                    <i class="${dest.isFavorited ? 'fas' : 'far'} fa-heart" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
                     `;
                     container.appendChild(destCard);
                 });
-
-                // Event delegation for favorite buttons
-                document.getElementById('filteredDestinations').addEventListener('click', async (e) => {
-                    const btn = e.target.closest('.btn-favorite');
-                    if (!btn) return;
-
-                    const placeId = btn.getAttribute('data-place');
-                    const isFavorited = btn.classList.contains('active');
-
-                    try {
-                        const response = await fetch('/favorite/toggle', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ place: placeId, favorite: !isFavorited })
-                        });
-
-                        const data = await response.json();
-                        if (!response.ok) throw new Error(data.error || 'Failed to toggle favorite');
-
-                        if (data.success) {
-                            btn.classList.toggle('active');
-                            btn.classList.toggle('bg-red-500');
-                            btn.classList.toggle('bg-gray-500');
-                            btn.textContent = btn.classList.contains('active') ? 'Unfavorite' : 'Favorite';
-                            const heartIcon = btn.querySelector('i');
-                            if (heartIcon) {
-                                heartIcon.classList.toggle('hidden', !btn.classList.contains('active'));
-                            }
-                        } else {
-                            throw new Error(data.error || 'Unknown error');
-                        }
-                    } catch (error) {
-                        console.error('Error toggling favorite:', error);
-                        alert('Failed to update favorite: ' + error.message);
-                    }
-                });
             }
+
+            function favLabel(on) {
+                return on ? 'Remove from favourites' : 'Add to favourites';
+            }
+
+            // One delegated listener for every favourite button (server- or JS-rendered).
+            document.getElementById('filteredDestinations').addEventListener('click', async (e) => {
+                const btn = e.target.closest('.btn-favorite');
+                if (!btn || btn.disabled) return;
+
+                const placeId = btn.getAttribute('data-place');
+                const makeFavorite = !btn.classList.contains('active');
+                btn.disabled = true;
+
+                try {
+                    const response = await fetch('/favorite/toggle', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ place: placeId, favorite: makeFavorite })
+                    });
+                    const data = await response.json();
+                    if (!response.ok || !data.success) throw new Error(data.error || 'Failed to update favorite');
+
+                    btn.classList.toggle('active', makeFavorite);
+                    btn.setAttribute('aria-pressed', String(makeFavorite));
+                    btn.setAttribute('aria-label', favLabel(makeFavorite));
+                    btn.setAttribute('title', favLabel(makeFavorite));
+                    btn.innerHTML = `<i class="${makeFavorite ? 'fas' : 'far'} fa-heart" aria-hidden="true"></i>`;
+                } catch (error) {
+                    console.error('Error toggling favorite:', error);
+                    alert('Could not update favourites: ' + error.message);
+                } finally {
+                    btn.disabled = false;
+                }
+            });
 
             // Save search history to localStorage
             function saveSearchHistory(filters) {
@@ -2780,11 +2788,9 @@
     // Fetch nearby destinations and auto-add to selectedPlaces
     async function fetchNearbyDestinations(lat, lng) {
         try {
-            console.log('Fetching nearby destinations for:', lat, lng);
             const response = await fetch(`/api/destinations/nearby?lat=${lat}&lng=${lng}&maxDistance=500000`);
             if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
             const destinations = await response.json();
-            console.log('Fetched destinations:', destinations);
 
             destinationMarkers.forEach(marker => map.removeLayer(marker));
             destinationMarkers = [];
@@ -2794,7 +2800,6 @@
                 const coords = dest.location.coordinates.coordinates;
                 const markerLat = coords[1];
                 const markerLng = coords[0];
-                console.log('Adding marker:', dest.name, [markerLat, markerLng]);
 
                 const marker = L.marker([markerLat, markerLng])
                     .addTo(map)
@@ -2819,7 +2824,6 @@
 
     // Update the selected places list UI
     function updateSelectedPlacesList() {
-        console.log('Updating selected places list:', selectedPlaces);
         selectedPlacesList.innerHTML = '';
         if (selectedPlaces.length === 0) {
             selectedPlacesList.innerHTML = '<li>No places selected</li>';
@@ -2886,7 +2890,6 @@
 
     // Generate route button handler
     routeBtn.addEventListener('click', () => {
-        console.log('Generate route clicked. Selected places:', selectedPlaces);
 
         if (selectedPlaces.length < 2) {
             alert('Please find your location to fetch at least two nearby places to generate a route.');
@@ -2899,14 +2902,12 @@
         }
 
         const waypoints = selectedPlaces.map(place => {
-            console.log('Adding waypoint:', place.lat, place.lng);
             return L.latLng(place.lat, place.lng);
         });
 
         if (userMarker) {
             const userLatLng = userMarker.getLatLng();
             waypoints.unshift(userLatLng);
-            console.log('Added user location as starting point:', userLatLng);
         }
 
         routingControl = L.Routing.control({
@@ -2927,7 +2928,6 @@
         });
 
         routingControl.on('routesfound', (e) => {
-            console.log('Route found:', e.routes[0]);
             const route = e.routes[0];
             alert(`Route generated! Distance: ${(route.summary.totalDistance / 1000).toFixed(2)} km, Time: ${(route.summary.totalTime / 3600).toFixed(2)} hours`);
         });
@@ -2935,7 +2935,6 @@
 
     // Spin the Wheel button handler
     spinWheelBtn.addEventListener('click', () => {
-        console.log('Spin the wheel clicked. Selected places:', selectedPlaces);
 
         if (selectedPlaces.length === 0) {
             alert('Please find your location to fetch nearby places before spinning the wheel.');
@@ -2949,7 +2948,6 @@
 
         const randomIndex = Math.floor(Math.random() * selectedPlaces.length);
         const selectedPlace = selectedPlaces[randomIndex];
-        console.log('Randomly selected place:', selectedPlace);
 
         const customIcon = L.icon({
             iconUrl: 'https://cdn-icons-png.flaticon.com/512/684/684908.png',
@@ -3124,8 +3122,27 @@
             generateCalendar(currentDate.getMonth(), currentDate.getFullYear());
             fetchReservations();
 
-            // Initial fetch of destinations
-            fetchFilteredDestinations({});
+            // Initial results: honour ?q=&category=&budget=&season=&activity= (search history links)
+            const params = new URLSearchParams(window.location.search);
+            const initialFilters = {};
+            ["category", "budget", "season", "activity"].forEach(key => {
+                const value = params.get(key);
+                const select = document.getElementById(key);
+                if (value && select && [...select.options].some(o => o.value === value)) {
+                    select.value = value;
+                    initialFilters[key] = value;
+                    const label = select.closest(".group")?.querySelector(".text-white.font-medium");
+                    if (label) label.textContent = select.options[select.selectedIndex].text;
+                }
+            });
+            if (params.get("q")) {
+                document.getElementById("search-input").value = params.get("q");
+                initialFilters.searchQuery = params.get("q");
+            }
+            fetchFilteredDestinations(initialFilters);
+            if (Object.keys(initialFilters).length) {
+                document.getElementById("filteredDestinations").scrollIntoView({ behavior: "smooth", block: "start" });
+            }
         });
     </script>
 
@@ -3204,18 +3221,5 @@
         animateParticles();
     </script>
 
-    <!-- Chatbot Logic -->
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            const chatbotRedirectBtn = document.getElementById("chatbot-redirect");
-            chatbotRedirectBtn.addEventListener("click", () => {
-                window.location.href = "http://localhost:5001/"; // Replace with your Flask app URL
-            });
-            const translatorRedirectBtn = document.getElementById("translator-redirect");
-            translatorRedirectBtn.addEventListener("click", () => {
-                window.location.href = "http://localhost:5050/"; // Multilingual Translator
-            });
-        });
-    </script>
 </body>
 </html>
