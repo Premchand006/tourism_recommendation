@@ -12,7 +12,6 @@ const getVisitedPlaces = async (req, res) => {
     }
 
     const username = req.user.username;
-    console.log('Fetching visited places for username:', username);
 
     const userRecord = await VisitedPlaces.findOne({ username }).lean();
     if (!userRecord || !userRecord.visited.length) {
@@ -41,7 +40,6 @@ const getVisitedPlaces = async (req, res) => {
       return { place, destination: null };
     });
 
-    console.log('✅ Visited places with details:', visitedWithDetails);
     res.render('visited', {
       visitedPlaces: visitedWithDetails,
       currentUser: username

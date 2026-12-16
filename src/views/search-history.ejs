@@ -677,6 +677,8 @@ body.dark .filter-btn.active {
             }
         }
     </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <script src="/js/img-fallback.js"></script>
 </head>
 <body>
     <!-- Fixed Navbar -->
@@ -727,7 +729,7 @@ body.dark .filter-btn.active {
                 <button class="filter-btn" data-filter="places">Places</button>
                 <button class="filter-btn" data-filter="activities">Activities</button>
                 <button class="filter-btn" data-filter="food">Food & Dining</button>
-                <button class="filter-btn" data-filter="events">Events</button>
+                
             </div>
             
             <div class="history-grid">
@@ -761,7 +763,7 @@ body.dark .filter-btn.active {
                                     <button class="delete-btn" data-search-id="<%= search.id %>" title="Remove from history">
                                         <i class="fas fa-trash"></i>
                                     </button>
-                                    <button class="search-again-btn" data-search-id="<%= search.id %>" data-query="<%= search.query %>" title="Search again">
+                                    <button class="search-again-btn" data-search-id="<%= search.id %>" data-query="<%= search.query %>" data-url="<%= search.url %>" title="Search again">
                                         <i class="fas fa-search"></i>
                                     </button>
                                     <button class="share-btn" data-search-id="<%= search.id %>" title="Share this search">
@@ -785,7 +787,7 @@ body.dark .filter-btn.active {
                 <i class="fas fa-search"></i>
                 <h3>No search history yet</h3>
                 <p>Your search history will appear here once you start searching for places, activities, and more.</p>
-                <a href="/search" class="empty-state-btn">Start Searching</a>
+                <a href="/dashboard" class="empty-state-btn">Start Searching</a>
             </div>
         <% } %>
     </div>
@@ -879,7 +881,7 @@ body.dark .filter-btn.active {
                                         <i class="fas fa-search"></i>
                                         <h3>No search history yet</h3>
                                         <p>Your search history will appear here once you start searching for places, activities, and more.</p>
-                                        <a href="/search" class="empty-state-btn">Start Searching</a>
+                                        <a href="/dashboard" class="empty-state-btn">Start Searching</a>
                                     </div>
                                 `;
                             }
@@ -894,8 +896,7 @@ body.dark .filter-btn.active {
         // Handle search again
         document.querySelectorAll('.search-again-btn').forEach(btn => {
             btn.addEventListener('click', function() {
-                const query = this.getAttribute('data-query');
-                window.location.href = `/search?q=${encodeURIComponent(query)}`;
+                window.location.href = this.getAttribute('data-url') || '/dashboard';
             });
         });
         
@@ -922,7 +923,7 @@ body.dark .filter-btn.active {
                         tempInput.value = data.shareLink;
                         document.body.appendChild(tempInput);
                         tempInput.select();
-                        document.execCommand('copy');
+                        if (navigator.clipboard) { await navigator.clipboard.writeText(data.shareLink); } else { document.execCommand('copy'); }
                         document.body.removeChild(tempInput);
                         
                         // Show a toast notification

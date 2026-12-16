@@ -133,6 +133,8 @@
       animation-delay: calc(var(--item-index) * 0.1s);
     }
   </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <script src="/js/img-fallback.js"></script>
 </head>
 <body>
   <div class="friends-container">
@@ -158,14 +160,13 @@
         </div>
       <% }) %>
     <% } %>
-    <a href="/auth/dashboard" class="btn back-btn">Back to Dashboard</a>
+    <a href="/dashboard" class="btn back-btn">Back to Dashboard</a>
   </div>
 
   <script>
-    const currentUser = '<%= currentUser %>';
-    const destId = '<%= destId %>';
-    const destName = '<%= destName %>';
-    console.log('Friends: Received destination from dashboard:', { destId, destName });
+    const currentUser = <%- JSON.stringify(currentUser || '').replace(/</g, '\\u003c') %>;
+    const destId = <%- JSON.stringify(destId || '').replace(/</g, '\\u003c') %>;
+    const destName = <%- JSON.stringify(destName || '').replace(/</g, '\\u003c') %>;
 
     function connect(username) {
       alert(`Connection request sent to ${username}! (This is a placeholder action.)`);
@@ -185,7 +186,6 @@
             senderName: currentUser,
             receiverName: receiverName
           };
-          console.log('Sending request to /share-destination with:', payload);
           const response = await fetch('/share-destination', {
             method: 'POST',
             headers: {
@@ -194,13 +194,11 @@
             body: JSON.stringify(payload)
           });
   
-          console.log('Response status:', response.status);
           const result = await response.json();
-          console.log('Response body:', result);
   
           if (response.ok) {
             alert('Destination shared successfully!');
-            window.location.href = '/auth/dashboard';
+            window.location.href = '/dashboard';
           } else {
             alert(`Error sharing destination: ${result.error || 'Unknown error'}`);
           }
