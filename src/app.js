@@ -8,6 +8,7 @@ const mongoose = require("mongoose");
 
 const Destination = require("./models/Destination");
 const { isAdmin } = require("./middleware/auth");
+const { seo, jsonLd } = require("./middleware/seo");
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -62,6 +63,7 @@ app.use((req, res, next) => {
   res.locals.externalTools = { chatbot: process.env.CHATBOT_URL || "", translator: process.env.TRANSLATOR_URL || "" };
   next();
 });
+app.use(seo);
 
 if (!isProduction) {
   app.get("/session-check", (req, res) => res.json({ loggedIn: !!req.session.user, user: req.session.user || null }));
@@ -70,19 +72,50 @@ if (!isProduction) {
 // Home
 app.get("/", async (req, res, next) => {
   try {
-    const [featured, topRated, count] = await Promise.all([
+    const [featured, topRated, all] = await Promise.all([
       Destination.find({ featured: true }).select("-ratings").lean(),
       Destination.find({ averageRating: { $gt: 0 } }).sort({ averageRating: -1 }).limit(3).select("-ratings").lean(),
-      Destination.estimatedDocumentCount(),
+      Destination.find().select("name location.city location.country").sort({ name: 1 }).lean(),
     ]);
     const featuredDestinations = featured.length ? featured : await Destination.find().limit(6).select("-ratings").lean();
-    res.render("index", { title: "Wanderlust: travel picks made for you", featuredDestinations, topRated, destinationCount: count });
+    const base = res.locals.siteUrl;
+    const structuredData = [
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "Wanderlust",
+        url: `${base}/`,
+        description: "Personalised travel destination recommendations based on budget, interests and season.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: "Featured destinations",
+        itemListElement: featuredDestinations.map((d, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          url: `${base}/destinations/${d._id}`,
+          name: d.name,
+        })),
+      },
+    ];
+    res.render("index", {
+      title: "Wanderlust: travel destinations picked for you",
+      seoDescription: `Tell Wanderlust your budget, interests and travel dates and get destination suggestions from ${all.length} places in India and around the world. Save favourites, book and review trips.`,
+      seoImage: featuredDestinations[0] && featuredDestinations[0].image,
+      seoJsonLd: jsonLd(structuredData),
+      featuredDestinations,
+      topRated,
+      allDestinations: all,
+      destinationCount: all.length,
+    });
   } catch (error) {
     next(error);
   }
 });
 
 // Routes
+app.use("/", require("./routes/seo"));
 app.use("/", require("./routes/recommendations"));
 app.use("/", require("./routes/auth"));
 app.use("/", require("./routes/account"));

@@ -1,0 +1,21 @@
+<%
+  const seoTitle = locals.seoTitle || 'Wanderlust';
+  const seoDescription = locals.seoDescription || 'Wanderlust suggests travel destinations that match your budget, interests and the season you want to travel in.';
+  const seoImage = locals.seoImage || '';
+  const seoType = locals.seoType || 'website';
+%>
+    <meta name="description" content="<%= seoDescription %>">
+    <% if (locals.seoNoindex) { %><meta name="robots" content="noindex"><% } else { %><link rel="canonical" href="<%= locals.canonicalUrl %>"><% } %>
+    <meta name="theme-color" content="#020617">
+    <meta property="og:site_name" content="Wanderlust">
+    <meta property="og:type" content="<%= seoType %>">
+    <meta property="og:title" content="<%= seoTitle %>">
+    <meta property="og:description" content="<%= seoDescription %>">
+    <meta property="og:url" content="<%= locals.canonicalUrl %>">
+    <meta property="og:locale" content="en_IN">
+    <% if (seoImage) { %><meta property="og:image" content="<%= seoImage %>">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="<%= seoImage %>"><% } else { %><meta name="twitter:card" content="summary"><% } %>
+    <meta name="twitter:title" content="<%= seoTitle %>">
+    <meta name="twitter:description" content="<%= seoDescription %>">
+    <% if (locals.seoJsonLd) { %><script type="application/ld+json"><%- seoJsonLd %></script><% } %>
