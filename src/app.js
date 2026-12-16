@@ -70,8 +70,13 @@ if (!isProduction) {
 // Home
 app.get("/", async (req, res, next) => {
   try {
-    const featuredDestinations = await Destination.find({ featured: true }).lean();
-    res.render("index", { title: "Tourism Recommendation System", featuredDestinations });
+    const [featured, topRated, count] = await Promise.all([
+      Destination.find({ featured: true }).select("-ratings").lean(),
+      Destination.find({ averageRating: { $gt: 0 } }).sort({ averageRating: -1 }).limit(3).select("-ratings").lean(),
+      Destination.estimatedDocumentCount(),
+    ]);
+    const featuredDestinations = featured.length ? featured : await Destination.find().limit(6).select("-ratings").lean();
+    res.render("index", { title: "Wanderlust: travel picks made for you", featuredDestinations, topRated, destinationCount: count });
   } catch (error) {
     next(error);
   }
