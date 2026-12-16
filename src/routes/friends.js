@@ -9,12 +9,9 @@ router.get("/", ensureAuthenticated, async (req, res) => {
   try {
     const currentUser = req.user; // Provided by Passport
     const { dest_id, dest_name } = req.query; // Get query params
-    console.log("🔍 Current user:", currentUser.username);
-    console.log("🔍 Query params from dashboard:", { dest_id, dest_name });
 
     if (!currentUser) {
-      console.log("🔍 No authenticated user found");
-      return res.redirect("/auth/login");
+      return res.redirect("/login");
     }
 
     const friendsList = await User.find({ username: { $ne: currentUser.username } })

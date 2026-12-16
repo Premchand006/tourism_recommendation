@@ -412,6 +412,8 @@
             }
         }
     </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <script src="/js/img-fallback.js"></script>
 </head>
 <body>
     <!-- Fixed Navbar -->
@@ -482,7 +484,6 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const favoritesCount = <%- JSON.stringify(favorites.length) %>;
-            console.log('Favorites page loaded, favorites count:', favoritesCount);
 
             // Theme toggle
             const themeToggle = document.getElementById('theme-toggle');

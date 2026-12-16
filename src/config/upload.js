@@ -1,34 +1,20 @@
 const multer = require('multer');
 const path = require('path');
 
-// Set storage engine
-const storage = multer.diskStorage({
-  destination: './uploads/reviews/',
-  filename: (req, file, cb) => {
-    cb(null, `${file.fieldname}-${Date.now()}${path.extname(file.originalname)}`);
-  }
-});
+const ALLOWED = /jpeg|jpg|png|gif|webp/;
 
-// Check file type
-const checkFileType = (file, cb) => {
-  const filetypes = /jpeg|jpg|png|gif/;
-  const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
-  const mimetype = filetypes.test(file.mimetype);
-  
-  if (extname && mimetype) {
-    return cb(null, true);
-  } else {
-    cb('Error: Images only!');
-  }
-};
-
-// Initialize upload
+// Files are kept in memory and saved to MongoDB by the route (see models/Image.js).
 const upload = multer({
-  storage: storage,
-  limits: { fileSize: 5000000 }, // 5MB limit
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) => {
-    checkFileType(file, cb);
-  }
+    const okExt = ALLOWED.test(path.extname(file.originalname).toLowerCase());
+    const okMime = ALLOWED.test(file.mimetype);
+    if (okExt && okMime) return cb(null, true);
+    const err = new Error('Only JPG, PNG, GIF or WebP images are allowed.');
+    err.status = 400;
+    cb(err);
+  },
 });
 
 module.exports = upload;

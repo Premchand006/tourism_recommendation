@@ -81,6 +81,7 @@ app.get("/", async (req, res, next) => {
 app.use("/", require("./routes/recommendations"));
 app.use("/", require("./routes/auth"));
 app.use("/", require("./routes/account"));
+app.use("/", require("./routes/searchHistory"));
 app.use("/booking", require("./routes/booking"));
 app.use("/payment", require("./routes/payment"));
 app.use("/visited", require("./routes/visited"));
@@ -94,9 +95,9 @@ app.use("/messages", require("./routes/messages"));
 app.use("/", require("./routes/rating"));
 app.use("/", require("./routes/reservations"));
 app.use("/api/reservations", require("./routes/reservations"));
+app.use("/", require("./routes/images"));
 
 // Old links and the singular form of the detail URL
-app.get("/auth/dashboard", (req, res) => res.redirect(301, "/dashboard"));
 app.get("/destination/:id", (req, res) => res.redirect(301, `/destinations/${encodeURIComponent(req.params.id)}`));
 app.get(["/explore", "/search", "/bookings/new"], (req, res) => {
   const q = typeof req.query.q === "string" && req.query.q.trim() ? `?q=${encodeURIComponent(req.query.q.trim())}` : "";
