@@ -10,7 +10,7 @@
   const mongoose = require("mongoose");
   const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
-  const Destination = require("../models/Destination");
+  const Destination = require("../src/models/Destination");
   
   describe("Destination Routes", () => {
     let app, mongoServer;
@@ -56,14 +56,14 @@
         })
       );
       app.set("view engine", "ejs");
-      app.set("views", "./views");
+      app.set("views", "./src/views");
   
       app.use((req, res, next) => {
         req.user = mockUser;
         next();
       });
   
-      const destinationRoutes = require("../routes/destinations");
+      const destinationRoutes = require("../src/routes/destinations");
       app.use("/destinations", destinationRoutes);
     });
   

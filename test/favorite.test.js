@@ -10,8 +10,8 @@ const session = require("express-session");
 const mongoose = require("mongoose");
 const { MongoMemoryServer } = require("mongodb-memory-server");
 const sinon = require("sinon");
-const User = require("../models/User");
-const Destination = require("../models/Destination");
+const User = require("../src/models/User");
+const Destination = require("../src/models/Destination");
 
 describe("Favourite Routes", () => {
   let app, mongoServer, agent;
@@ -86,7 +86,7 @@ describe("Favourite Routes", () => {
       })
     );
     app.set("view engine", "ejs");
-    app.set("views", "./views");
+    app.set("views", "./src/views");
 
     // Define simulate-login route BEFORE authentication middleware
     app.get("/simulate-login", (req, res) => {
@@ -105,7 +105,7 @@ describe("Favourite Routes", () => {
       }
     });
 
-    const favoriteRoutes = require("../routes/favorite");
+    const favoriteRoutes = require("../src/routes/favorite");
     app.use("/favorite", favoriteRoutes);
 
     agent = request.agent(app); // Persistent agent for session

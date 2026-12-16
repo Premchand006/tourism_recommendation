@@ -10,8 +10,8 @@
   const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
   const path = require("path");
-  const Message = require("../models/message");
-  const Destination = require("../models/Destination");
+  const Message = require("../src/models/message");
+  const Destination = require("../src/models/Destination");
   
   describe("Messages Routes", () => {
     let app, mongoServer, agent;
@@ -63,7 +63,7 @@
       app.use(express.urlencoded({ extended: true }));
   
       // Import the router
-      const messageRoutes = require("../routes/messages");
+      const messageRoutes = require("../src/routes/messages");
   
       // Extract the route handler directly
       const routeHandler = messageRoutes.stack.find(layer => layer.route.path === "/").route.stack[1].handle;
@@ -82,7 +82,7 @@
   
       // Set up EJS as the view engine and point to the views directory
       app.set("view engine", "ejs");
-      app.set("views", path.join(__dirname, "../views")); // Adjusted to point to views/
+      app.set("views", path.join(__dirname, "../src/views")); // Adjusted to point to views/
     });
   
     afterEach(() => {

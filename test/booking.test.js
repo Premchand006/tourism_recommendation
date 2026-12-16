@@ -11,8 +11,8 @@
   const mongoose = require("mongoose");
   const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
-  const Booking = require("../models/Booking");
-  const Destination = require("../models/Destination");
+  const Booking = require("../src/models/Booking");
+  const Destination = require("../src/models/Destination");
   
   describe("Booking Routes", () => {
     let app, mongoServer;
@@ -52,14 +52,14 @@
         })
       );
       app.set("view engine", "ejs");
-      app.set("views", "./views");
+      app.set("views", "./src/views");
   
       // Stub ensureAuthenticated before requiring bookingRoutes
-      const authModule = require("../middleware/auth");
+      const authModule = require("../src/middleware/auth");
       sinon.stub(authModule, "ensureAuthenticated").callsFake(mockEnsureAuthenticated);
   
       // Require bookingRoutes after stubbing
-      const bookingRoutes = require("../routes/booking");
+      const bookingRoutes = require("../src/routes/booking");
       app.use("/booking", bookingRoutes);
     });
   

@@ -10,8 +10,8 @@
   const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
   const path = require("path");
-  const Reservation = require("../models/Reservation");
-  const Destination = require("../models/Destination");
+  const Reservation = require("../src/models/Reservation");
+  const Destination = require("../src/models/Destination");
   
   describe("Reservation Routes", () => {
     let app, mongoServer, agent;
@@ -75,7 +75,7 @@
       };
   
       // Import the router
-      const reservationRoutes = require("../routes/reservations");
+      const reservationRoutes = require("../src/routes/reservations");
   
       // Mount the router with mock session middleware
       app.use("/", mockSessionMiddleware, reservationRoutes);
@@ -84,7 +84,7 @@
   
       // Set up EJS as the view engine (optional)
       app.set("view engine", "ejs");
-      app.set("views", path.join(__dirname, "../views"));
+      app.set("views", path.join(__dirname, "../src/views"));
     });
   
     afterEach(() => {

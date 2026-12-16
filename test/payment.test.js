@@ -10,11 +10,11 @@
   const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
   const path = require("path");
-  const Payment = require("../models/Payment");
-  const Booking = require("../models/Booking");
-  const VisitedPlaces = require("../models/Visited");
-  const Reservation = require("../models/Reservation");
-  const Destination = require("../models/Destination"); // Added import
+  const Payment = require("../src/models/Payment");
+  const Booking = require("../src/models/Booking");
+  const VisitedPlaces = require("../src/models/Visited");
+  const Reservation = require("../src/models/Reservation");
+  const Destination = require("../src/models/Destination"); // Added import
   const nodemailer = require("nodemailer");
   
   describe("Payment Routes", () => {
@@ -78,7 +78,7 @@
       });
   
       // Import the router
-      const paymentRoutes = require("../routes/payment");
+      const paymentRoutes = require("../src/routes/payment");
   
       // Define the mock authentication middleware
       const mockAuthMiddleware = (req, res, next) => {
@@ -98,7 +98,7 @@
   
       // Set up EJS as the view engine and point to the views directory
       app.set("view engine", "ejs");
-      app.set("views", path.join(__dirname, "../views"));
+      app.set("views", path.join(__dirname, "../src/views"));
     });
   
     afterEach(() => {

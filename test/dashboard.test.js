@@ -34,14 +34,14 @@
         })
       );
       app.set("view engine", "ejs");
-      app.set("views", "./views");
+      app.set("views", "./src/views");
   
       // Stub ensureAuthenticated before requiring dashboardRoutes
-      const authModule = require("../middleware/auth");
+      const authModule = require("../src/middleware/auth");
       sinon.stub(authModule, "ensureAuthenticated").callsFake(mockEnsureAuthenticated);
   
       // Require dashboardRoutes after stubbing
-      const dashboardRoutes = require("../routes/dashboard");
+      const dashboardRoutes = require("../src/routes/dashboard");
       app.use("/", dashboardRoutes); // Mount at root since the route is '/dashboard'
     });
   
@@ -76,21 +76,21 @@
           })
         );
         app.set("view engine", "ejs");
-        app.set("views", "./views");
+        app.set("views", "./src/views");
   
         // Clear module cache for auth and dashboard routes
-        delete require.cache[require.resolve("../middleware/auth")];
-        delete require.cache[require.resolve("../routes/dashboard")];
+        delete require.cache[require.resolve("../src/middleware/auth")];
+        delete require.cache[require.resolve("../src/routes/dashboard")];
   
         // Stub ensureAuthenticated to return 401
-        const authModule = require("../middleware/auth");
+        const authModule = require("../src/middleware/auth");
         sinon.stub(authModule, "ensureAuthenticated").callsFake((req, res, next) => {
           console.log("Stubbed ensureAuthenticated called - returning 401"); // Debug log
           return res.status(401).json({ success: false, message: "User not authenticated" });
         });
   
         // Require and mount dashboard routes after stubbing
-        const dashboardRoutes = require("../routes/dashboard");
+        const dashboardRoutes = require("../src/routes/dashboard");
         app.use("/", dashboardRoutes);
   
         const response = await request(app)

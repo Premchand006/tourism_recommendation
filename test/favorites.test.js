@@ -10,8 +10,8 @@
   const mongoose = require("mongoose");
   const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
-  const User = require("../models/User");
-  const Destination = require("../models/Destination");
+  const User = require("../src/models/User");
+  const Destination = require("../src/models/Destination");
   
   describe("Favorites Routes", () => {
     let app, mongoServer, agent;
@@ -99,7 +99,7 @@
         }
       });
   
-      const favoritesRoutes = require("../routes/favorites");
+      const favoritesRoutes = require("../src/routes/favorites");
       app.use("/", favoritesRoutes);
   
       agent = request.agent(app);
