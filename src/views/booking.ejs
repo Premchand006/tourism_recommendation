@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Book Your Dream Trip</title>
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <style>
@@ -824,6 +823,8 @@ body {
   border-radius: 10px;
 }
   </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <script src="/js/img-fallback.js"></script>
 </head>
 <body>
   <div class="main-container">
@@ -994,6 +995,7 @@ body {
       const flightPriceInput = document.getElementById('flightPrice');
       const visitDateInput = document.getElementById('visitDate');
       const flightDateInput = document.getElementById('date');
+      flightDateInput.min = new Date().toISOString().split('T')[0];
       const destinationElement = document.getElementById("destinationDisplay");
       const summaryDestination = document.getElementById("summaryDestination");
       const summaryHotel = document.getElementById("summaryHotel");
@@ -1072,7 +1074,7 @@ body {
         }
       }
 
-      // Handle booking form submission with Razorpay integration
+      // Create the booking, then continue to checkout (/payment).
       bookingForm.addEventListener('submit', async function(e) {
         e.preventDefault();
 
@@ -1088,81 +1090,38 @@ body {
         }
         visitDateInput.value = selectedVisitDate;
 
-        const totalAmount = selectedHotelPrice + selectedFlightPrice;
-        const amountInPaise = totalAmount * 100; // Razorpay expects amount in paise (1 INR = 100 paise)
-
-        // Razorpay payment options
-        const options = {
-          key: "rzp_test_wtW3p98bS2lyiA", // Replace with your Razorpay Test Key ID
-          amount: amountInPaise, // Amount in paise
-          currency: "INR",
-          name: "Book Your Dream Trip",
-          description: "Payment for Hotel and Flight Booking",
-          image: "https://yourwebsite.com/logo.png", // Optional: Add your logo URL
-          handler: async function (response) {
-            // Handle successful payment
-            const paymentId = response.razorpay_payment_id;
-
-            // Prepare form data to send to your backend
-            const formData = new FormData(bookingForm);
-            formData.set('destination_name', destinationElement.textContent.trim());
-            formData.set('visit_date', selectedVisitDate);
-            formData.set('hotel_price', selectedHotelPrice);
-            formData.set('flight_price', selectedFlightPrice);
-            formData.set('amount_paid', totalAmount);
-            formData.append('payment_id', paymentId);
-
-            const formObject = Object.fromEntries(formData.entries());
-            const jsonData = JSON.stringify(formObject);
-
-            try {
-              const submitBtn = bookingForm.querySelector('button[type="submit"]');
-              submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
-              submitBtn.disabled = true;
-
-              const response = await fetch('/booking/submit-booking', {
-                method: 'POST',
-                headers: {
-                  "Content-Type": "application/json"
-                },
-                body: jsonData
-              });
-
-              submitBtn.innerHTML = '<i class="fas fa-credit-card"></i> Proceed to Payment';
-              submitBtn.disabled = false;
-
-              if (!response.ok) {
-                throw new Error(`HTTP error! Status: ${response.status}`);
-              }
-
-              const result = await response.json();
-              if (result.success) {
-                alert('Payment successful! Booking confirmed.');
-                window.location.href = result.redirect || '/booking-success';
-              } else {
-                alert(result.message);
-              }
-            } catch (error) {
-              alert('An error occurred: ' + error.message);
-              console.error('Submission error:', error);
-            }
-          },
-          prefill: {
-            name: "Customer Name", // You can dynamically fetch this
-            email: "customer@example.com",
-            contact: "9999999999"
-          },
-          notes: {
-            booking_type: "Hotel and Flight"
-          },
-          theme: {
-            color: "#f97316" // Match your site's coral theme
-          }
+        const totalAmount = Math.round((selectedHotelPrice + selectedFlightPrice) * 100) / 100;
+        const payload = {
+          destination_name: document.getElementById('destinationNameInput').value,
+          visit_date: selectedVisitDate,
+          hotel_price: selectedHotelPrice,
+          flight_price: selectedFlightPrice,
+          amount_paid: totalAmount
         };
 
-        // Open Razorpay Checkout
-        const razorpay = new Razorpay(options);
-        razorpay.open();
+        const submitBtn = bookingForm.querySelector('button[type="submit"]');
+        const originalLabel = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating booking...';
+        submitBtn.disabled = true;
+
+        try {
+          const response = await fetch('/booking/submit-booking', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const result = await response.json().catch(() => ({}));
+          if (response.status === 401) {
+            window.location.href = '/login?next=' + encodeURIComponent(window.location.pathname + window.location.search);
+            return;
+          }
+          if (!response.ok || !result.success) throw new Error(result.message || 'Could not create the booking');
+          window.location.href = result.redirect;
+        } catch (error) {
+          alert(error.message);
+          submitBtn.innerHTML = originalLabel;
+          submitBtn.disabled = false;
+        }
       });
 
       // Generate mock hotel data

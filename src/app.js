@@ -81,7 +81,6 @@ app.get("/", async (req, res, next) => {
 app.use("/", require("./routes/recommendations"));
 app.use("/", require("./routes/auth"));
 app.use("/", require("./routes/account"));
-app.use("/", require("./routes/booking"));
 app.use("/booking", require("./routes/booking"));
 app.use("/payment", require("./routes/payment"));
 app.use("/visited", require("./routes/visited"));
@@ -103,13 +102,7 @@ app.get(["/explore", "/search", "/bookings/new"], (req, res) => {
   const q = typeof req.query.q === "string" && req.query.q.trim() ? `?q=${encodeURIComponent(req.query.q.trim())}` : "";
   res.redirect(`/dashboard${q}`);
 });
-app.get("/payment-success", (req, res) => {
-  res.render("payment-success", {
-    transactionId: req.query.transactionId || "",
-    amount: req.query.amount || "0.00",
-    date: new Date().toLocaleDateString(),
-  });
-});
+app.get("/payment-success", (req, res) => res.redirect("/payment/history"));
 
 // 404
 app.use((req, res) => {

@@ -273,83 +273,151 @@
         font-size: 20px;
       }
     }
+    .demo-banner {
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: inherit;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .payment-note { min-height: 1.2em; margin-top: 12px; font-size: 14px; }
+    .payment-note.error { color: #ef4444; }
+    .payment-back { margin-top: 16px; text-align: center; font-size: 14px; }
+    .payment-back a { color: inherit; opacity: 0.8; }
   </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <script src="/js/img-fallback.js"></script>
 </head>
 <body>
   <div class="payment-container">
     <h2><i class="fas fa-credit-card"></i> Complete Your Payment</h2>
+    <% if (gateway === 'demo') { %>
+      <div class="demo-banner" role="note">
+        <strong>Demo checkout.</strong> No real payment is taken. Confirming marks the booking as paid so you can try the whole flow.
+      </div>
+    <% } %>
     <div class="payment-details">
       <div class="payment-item">
-        <span class="payment-label">Username:</span>
+        <span class="payment-label">Traveller:</span>
         <span class="payment-value"><%= booking.username %></span>
-      </div>
-      <div class="payment-item">
-        <span class="payment-label">Booking ID:</span>
-        <span class="payment-value"><%= booking._id %></span>
       </div>
       <div class="payment-item">
         <span class="payment-label">Destination:</span>
         <span class="payment-value"><%= destination.name %></span>
       </div>
       <div class="payment-item">
-        <span class="payment-label">Hotel Price:</span>
-        <span class="payment-value price">₹<%= booking.hotel_price %></span>
+        <span class="payment-label">Travel date:</span>
+        <span class="payment-value"><%= booking.visit_date.toDateString() %></span>
       </div>
       <div class="payment-item">
-        <span class="payment-label">Flight Price:</span>
-        <span class="payment-value price">₹<%= booking.flight_price %></span>
+        <span class="payment-label">Hotel:</span>
+        <span class="payment-value price">₹<%= Number(booking.hotel_price).toLocaleString('en-IN') %></span>
+      </div>
+      <div class="payment-item">
+        <span class="payment-label">Flight:</span>
+        <span class="payment-value price">₹<%= Number(booking.flight_price).toLocaleString('en-IN') %></span>
       </div>
       <div class="payment-item total-row">
         <span class="payment-label">Total Amount:</span>
-        <span class="payment-value">₹<%= booking.amount_paid %></span>
+        <span class="payment-value">₹<%= Number(booking.amount_paid).toLocaleString('en-IN') %></span>
       </div>
     </div>
     <form id="payment-form" action="/payment/complete" method="POST">
       <input type="hidden" name="booking_id" value="<%= booking._id %>">
-      <input type="hidden" name="amount" value="<%= booking.amount_paid %>">
-      <input type="hidden" name="username" value="<%= booking.username %>">
-      <input type="hidden" name="payment_method" value="Credit Card">
-      <button type="submit" class="btn-primary"><i class="fas fa-money-check-alt"></i> Payment Completed </button>
-      <p>CONFIRMED</p>
+      <button type="submit" class="btn-primary">
+        <% if (gateway === 'razorpay') { %>
+          <i class="fas fa-lock"></i> Pay ₹<%= Number(booking.amount_paid).toLocaleString('en-IN') %> securely
+        <% } else { %>
+          <i class="fas fa-check-circle"></i> Confirm demo payment
+        <% } %>
+      </button>
+      <p class="payment-note" id="payment-status" role="status" aria-live="polite"></p>
     </form>
+    <p class="payment-back"><a href="/booking?destination_name=<%= encodeURIComponent(destination.name) %>">Change hotel or flight</a></p>
   </div>
 
+  <% if (gateway === 'razorpay') { %>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <% } %>
   <script>
-    document.getElementById("payment-form").addEventListener("submit", function(event) {
-      event.preventDefault();
-      const form = this;
-      const submitBtn = form.querySelector('button[type="submit"]');
-      const originalBtnText = submitBtn.innerHTML;
+    const GATEWAY = <%- JSON.stringify(gateway) %>;
+    const BOOKING_ID = <%- JSON.stringify(String(booking._id)) %>;
+    const form = document.getElementById("payment-form");
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const statusEl = document.getElementById("payment-status");
+    const originalBtnText = submitBtn.innerHTML;
 
-      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
-      submitBtn.disabled = true;
-
-      fetch(form.action, {
+    const setBusy = (busy, text) => {
+      submitBtn.disabled = busy;
+      submitBtn.innerHTML = busy ? '<i class="fas fa-spinner fa-spin"></i> ' + (text || "Processing...") : originalBtnText;
+    };
+    const showError = (message) => {
+      statusEl.textContent = message;
+      statusEl.classList.add("error");
+      setBusy(false);
+    };
+    const postJson = async (url, body) => {
+      const res = await fetch(url, {
         method: "POST",
-        body: new URLSearchParams(new FormData(form)),
-        headers: { "Content-Type": "application/x-www-form-urlencoded" }
-      })
-      .then(response => response.json())
-      .then(data => {
-        submitBtn.innerHTML = originalBtnText;
-        submitBtn.disabled = false;
-
-        if (data.success) {
-          // Add success animation
-          document.querySelector('.payment-container').style.animation = 'pulse 0.8s ease';
-          setTimeout(() => {
-            window.location.href = data.redirectUrl;
-          }, 800);
-        } else {
-          alert("Payment failed: " + data.message);
-        }
-      })
-      .catch(error => {
-        submitBtn.innerHTML = originalBtnText;
-        submitBtn.disabled = false;
-        console.error("Payment error:", error);
-        alert("An error occurred while processing your payment.");
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(body)
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.message || data.error || "Payment failed");
+      return data;
+    };
+    const finish = (redirectUrl) => {
+      document.querySelector(".payment-container").style.animation = "pulse 0.8s ease";
+      setTimeout(() => { window.location.href = redirectUrl; }, 600);
+    };
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      statusEl.textContent = "";
+      statusEl.classList.remove("error");
+
+      if (GATEWAY === "demo") {
+        setBusy(true);
+        try {
+          const data = await postJson("/payment/complete", { booking_id: BOOKING_ID });
+          finish(data.redirectUrl);
+        } catch (err) {
+          showError(err.message);
+        }
+        return;
+      }
+
+      setBusy(true, "Opening secure checkout...");
+      try {
+        const order = await postJson("/payment/order", { booking_id: BOOKING_ID });
+        const rzp = new Razorpay({
+          key: order.keyId,
+          amount: order.amount,
+          currency: order.currency,
+          name: order.name,
+          description: order.description,
+          order_id: order.orderId,
+          prefill: order.prefill,
+          theme: { color: "#2563eb" },
+          handler: async (response) => {
+            setBusy(true, "Confirming payment...");
+            try {
+              const data = await postJson("/payment/verify", { booking_id: BOOKING_ID, ...response });
+              finish(data.redirectUrl);
+            } catch (err) {
+              showError(err.message + " If you were charged, contact support with your booking ID.");
+            }
+          },
+          modal: { ondismiss: () => setBusy(false) }
+        });
+        rzp.on("payment.failed", (resp) => showError((resp.error && resp.error.description) || "Payment failed. Please try again."));
+        rzp.open();
+      } catch (err) {
+        showError(err.message);
+      }
     });
   </script>
 </body>
