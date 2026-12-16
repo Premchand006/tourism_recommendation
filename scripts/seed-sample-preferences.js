@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
-const Preference = require("../models/Preference");
-const User = require("../models/User"); // Ensure user exists before assigning preferences
-const connectDB = require("../config/db");
+const Preference = require("../src/models/Preference");
+const User = require("../src/models/User"); // Ensure user exists before assigning preferences
+const connectDB = require("../src/config/db");
 require("dotenv").config();
 const seedPreferences = async () => {
   try {

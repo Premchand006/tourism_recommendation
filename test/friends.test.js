@@ -10,7 +10,7 @@
   const mongoose = require("mongoose");
   const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
-  const User = require("../models/User");
+  const User = require("../src/models/User");
   
   describe("Friends Routes", () => {
     let app, mongoServer, agent;
@@ -62,7 +62,7 @@
         })
       );
       app.set("view engine", "ejs");
-      app.set("views", "./views");
+      app.set("views", "./src/views");
   
       app.get("/simulate-login", (req, res) => {
         req.session.user = { id: mockUser.id, username: mockUser.username, email: mockUser.email };
@@ -79,7 +79,7 @@
         }
       });
   
-      const friendsRoutes = require("../routes/friends");
+      const friendsRoutes = require("../src/routes/friends");
       app.use("/friends", friendsRoutes);
   
       agent = request.agent(app);

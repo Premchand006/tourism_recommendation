@@ -11,11 +11,11 @@ const { MongoMemoryServer } = require("mongodb-memory-server");
 const sinon = require("sinon");
 const path = require("path");
 
-const engine = require("../recommendation/recommendationEngine");
-const Destination = require("../models/Destination");
-const Preference = require("../models/Preference");
-const User = require("../models/User");
-const VisitedPlaces = require("../models/Visited");
+const engine = require("../src/services/recommendationEngine");
+const Destination = require("../src/models/Destination");
+const Preference = require("../src/models/Preference");
+const User = require("../src/models/User");
+const VisitedPlaces = require("../src/models/Visited");
 
 const makeDest = (overrides = {}) => ({
   name: "Place",
@@ -116,20 +116,20 @@ describe("Recommendation routes (integration)", () => {
     await User.create({ username: "alice", email: "alice@example.com", password: "x" });
     sessionUser = { id: new mongoose.Types.ObjectId().toString(), username: "alice", email: "alice@example.com" };
 
-    const authModule = require("../middleware/auth");
+    const authModule = require("../src/middleware/auth");
     sinon.stub(authModule, "ensureAuthenticated").callsFake((req, res, next) => {
       if (!sessionUser) return res.redirect("/login");
       req.user = sessionUser;
       next();
     });
-    delete require.cache[require.resolve("../routes/recommendations")];
-    const routes = require("../routes/recommendations");
+    delete require.cache[require.resolve("../src/routes/recommendations")];
+    const routes = require("../src/routes/recommendations");
 
     app = express();
     app.use(express.json());
     app.use(express.urlencoded({ extended: true }));
     app.set("view engine", "ejs");
-    app.set("views", path.join(__dirname, "..", "views"));
+    app.set("views", path.join(__dirname, "..", "src", "views"));
     app.use("/", routes);
   });
 

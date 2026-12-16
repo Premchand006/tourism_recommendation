@@ -11,8 +11,8 @@
   const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
   const bcrypt = require("bcryptjs");
-  const User = require("../models/User");
-  const Destination = require("../models/Destination");
+  const User = require("../src/models/User");
+  const Destination = require("../src/models/Destination");
   
   describe("Auth Routes", () => {
     let app, mongoServer;
@@ -54,15 +54,15 @@
         })
       );
       app.set("view engine", "ejs");
-      app.set("views", "./views");
+      app.set("views", "./src/views");
   
-      const authModule = require("../middleware/auth");
+      const authModule = require("../src/middleware/auth");
       sinon.stub(authModule, "ensureAuthenticated").callsFake(mockEnsureAuthenticated);
   
       const nodemailer = require("nodemailer");
       sinon.stub(nodemailer, "createTransport").returns(mockTransporter);
   
-      const authRoutes = require("../routes/auth");
+      const authRoutes = require("../src/routes/auth");
       app.use("/", authRoutes);
       
     });

@@ -11,7 +11,7 @@
   const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
   const bcrypt = require("bcryptjs");
-  const User = require("../models/User");
+  const User = require("../src/models/User");
   
   describe("Edit Routes", () => {
     let app, mongoServer, agent;
@@ -60,9 +60,9 @@
         })
       );
       app.set("view engine", "ejs");
-      app.set("views", "./views");
+      app.set("views", "./src/views");
   
-      const editRoutes = require("../routes/Edit");
+      const editRoutes = require("../src/routes/Edit");
       app.use("/", editRoutes);
   
       agent = request.agent(app); // Persistent agent for session

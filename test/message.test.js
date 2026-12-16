@@ -9,7 +9,7 @@
   const mongoose = require("mongoose");
   const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
-  const Message = require("../models/message");
+  const Message = require("../src/models/message");
   
   describe("Message Routes", () => {
     let app, mongoServer, agent;
@@ -48,7 +48,7 @@
       app.use(express.json());
       app.use(express.urlencoded({ extended: true }));
   
-      const messageRoutes = require("../routes/message"); // Path to your routes/message.js
+      const messageRoutes = require("../src/routes/message"); // Path to your routes/message.js
       app.use("/", messageRoutes);
   
       agent = request.agent(app);

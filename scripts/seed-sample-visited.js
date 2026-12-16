@@ -1,6 +1,6 @@
   const mongoose = require('mongoose');
-  const VisitedPlaces = require('../models/Visited');
-  const connectDB = require('../config/db');
+  const VisitedPlaces = require('../src/models/Visited');
+  const connectDB = require('../src/config/db');
   require('dotenv').config();
 
   const visitedData = [

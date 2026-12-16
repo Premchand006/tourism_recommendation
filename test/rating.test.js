@@ -10,9 +10,9 @@
   const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
   const path = require("path");
-  const Destination = require("../models/Destination");
+  const Destination = require("../src/models/Destination");
   const multer = require("multer");
-  const authMiddleware = require("../middleware/auth");
+  const authMiddleware = require("../src/middleware/auth");
   
   describe("Rating Routes", () => {
     let app, mongoServer, agent;
@@ -66,7 +66,7 @@
           next();
         },
       };
-      sinon.stub(require("../config/upload"), "single").callsFake(mockUpload.single);
+      sinon.stub(require("../src/config/upload"), "single").callsFake(mockUpload.single);
   
       // Stub ensureAuthenticated BEFORE importing the router
       sinon.stub(authMiddleware, "ensureAuthenticated").callsFake((req, res, next) => {
@@ -76,7 +76,7 @@
       });
   
       // Import the router AFTER stubbing
-      const ratingRoutes = require("../routes/rating");
+      const ratingRoutes = require("../src/routes/rating");
       console.log("ratingRoutes type:", typeof ratingRoutes, "isFunction:", typeof ratingRoutes === "function");
   
       // Mount the router
@@ -91,7 +91,7 @@
   
       // Set up EJS as the view engine
       app.set("view engine", "ejs");
-      app.set("views", path.join(__dirname, "../views"));
+      app.set("views", path.join(__dirname, "../src/views"));
     });
   
     afterEach(() => {

@@ -15,7 +15,7 @@ A Node.js / Express / MongoDB web app that recommends travel destinations to eac
 
 ## How recommendations work
 
-`recommendation/recommendationEngine.js` builds a weighted **taste profile** for the user from:
+`src/services/recommendationEngine.js` builds a weighted **taste profile** for the user from:
 
 | Signal | Source | Weight |
 | --- | --- | --- |
@@ -69,13 +69,16 @@ The first test run downloads a MongoDB binary for `mongodb-memory-server`. CI ru
 ## Project layout
 
 ```text
-config/          DB connection, passport, multer upload config
-data/            seed scripts (destinations, sample preferences)
-middleware/      auth guard
-models/          Mongoose models
-recommendation/  recommendation engine
-routes/          Express routers
-views/           EJS templates
+src/
+  server.js      Express app and startup
+  config/        DB connection, passport, multer upload config
+  data/          destination seed script
+  middleware/    auth guard
+  models/        Mongoose models
+  routes/        Express routers
+  services/      recommendation engine
+  views/         EJS templates
+scripts/         sample users, preferences and visited places
 public/          static assets
 test/            mocha test suites
 ```

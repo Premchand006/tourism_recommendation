@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Preference = require('../models/Preference');
 const { ensureAuthenticated } = require('../middleware/auth');
-const engine = require('../recommendation/recommendationEngine');
+const engine = require('../services/recommendationEngine');
 
 const enumValues = (model, path) => {
   const schemaPath = model.schema.path(path);
