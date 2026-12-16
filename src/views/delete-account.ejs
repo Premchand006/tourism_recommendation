@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Delete Account</title>
-    <link rel="stylesheet" href="/styles.css"> <!-- Add your CSS file -->
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -40,15 +39,17 @@
             margin-left: 10px;
         }
     </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <script src="/js/img-fallback.js"></script>
 </head>
 <body>
 
 <div class="container">
     <h2>Are you sure you want to delete your account?</h2>
-    <p>This action cannot be undone.</p>
+    <p>This permanently deletes your account, bookings, reservations, favourites and messages. This cannot be undone.</p>
 
     <button id="deleteAccount" class="btn btn-danger">Yes, Delete</button>
-    <button onclick="window.location.href='/'" class="btn btn-cancel">Cancel</button>
+    <button onclick="window.location.href='/dashboard'" class="btn btn-cancel">Cancel</button>
 </div>
 
 <script>
@@ -60,11 +61,10 @@
             });
 
             const result = await response.json();
-            console.log("Server Response:", result);  // Debugging: See the response from server
 
             if (response.ok) {
                 alert(result.message);
-                window.location.href = "/login";  // Redirect to login after deletion
+                window.location.href = result.redirectUrl || "/";
             } else {
                 alert("Error: " + result.error);
             }

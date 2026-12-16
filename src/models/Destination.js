@@ -123,14 +123,13 @@ const DestinationSchema = new mongoose.Schema({
 DestinationSchema.index({ 'location.coordinates': '2dsphere' });
 
 // Calculate average rating before saving
-DestinationSchema.pre('save', function (next) {
+DestinationSchema.pre('save', function () {
   if (this.ratings && this.ratings.length > 0) {
     const totalScore = this.ratings.reduce((sum, rating) => sum + rating.score, 0);
     this.averageRating = Math.round((totalScore / this.ratings.length) * 10) / 10;
   } else {
     this.averageRating = 0;
   }
-  next();
 });
 
 module.exports = mongoose.model('Destination', DestinationSchema);

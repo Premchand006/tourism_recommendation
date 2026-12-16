@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verify OTP</title>
-    <link rel="stylesheet" href="/styles.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         * {
@@ -182,6 +181,8 @@ html{
         }
 
     </style>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <script src="/js/img-fallback.js"></script>
 </head>
 <body>
     <!-- Rain Effect -->
@@ -202,12 +203,14 @@ html{
         <% if (error) { %>
             <p class="error"><%= error %></p>
         <% } %>
+        <% if (typeof message !== "undefined" && message) { %>
+            <p class="success" style="color:#86efac"><%= message %></p>
+        <% } %>
 
         <form action="/verify-otp" method="POST">
-            <input type="hidden" name="email" value="<%= email %>">
             <div class="input-group">
                 <label for="otp">OTP</label>
-                <input type="text" name="otp" id="otp" placeholder="Enter OTP" required>
+                <input type="text" name="otp" id="otp" placeholder="6-digit code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
             </div>
             <button type="submit" class="btn">Verify OTP</button>
         </form>

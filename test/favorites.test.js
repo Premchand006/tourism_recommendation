@@ -8,13 +8,12 @@
   const express = require("express");
   const session = require("express-session");
   const mongoose = require("mongoose");
-  const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
   const User = require("../src/models/User");
   const Destination = require("../src/models/Destination");
   
   describe("Favorites Routes", () => {
-    let app, mongoServer, agent;
+    let app, agent;
   
     const mockUser = {
       id: new mongoose.Types.ObjectId().toString(),
@@ -57,16 +56,7 @@
       await agent.get("/simulate-login").expect(200);
     };
   
-    before(async () => {
-      mongoServer = await MongoMemoryServer.create();
-      const uri = mongoServer.getUri();
-      await mongoose.connect(uri);
-    });
   
-    after(async () => {
-      await mongoose.disconnect();
-      await mongoServer.stop();
-    });
   
     beforeEach(async () => {
       await User.deleteMany({});

@@ -2,7 +2,7 @@ const js = require("@eslint/js");
 const globals = require("globals");
 
 module.exports = [
-  { ignores: ["node_modules/**", "coverage/**", ".nyc_output/**", "public/**", "uploads/**"] },
+  { ignores: ["node_modules/**", "coverage/**", ".nyc_output/**", "public/**"] },
   js.configs.recommended,
   {
     files: ["**/*.js"],
@@ -12,7 +12,7 @@ module.exports = [
       globals: { ...globals.node },
     },
     rules: {
-      "no-unused-vars": ["warn", { args: "none", caughtErrors: "none" }],
+      "no-unused-vars": ["warn", { args: "none", caughtErrors: "none", ignoreRestSiblings: true }],
     },
   },
   {

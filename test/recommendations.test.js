@@ -1,15 +1,6 @@
 // Recommendation engine: unit tests for scoring + integration tests for the routes
-let expect;
-before(async () => {
-  ({ expect } = await import("chai"));
-});
-
-const request = require("supertest");
-const express = require("express");
 const mongoose = require("mongoose");
-const { MongoMemoryServer } = require("mongodb-memory-server");
-const sinon = require("sinon");
-const path = require("path");
+const { app, request, resetDb, signUp } = require("./helpers");
 
 const engine = require("../src/services/recommendationEngine");
 const Destination = require("../src/models/Destination");
@@ -98,42 +89,12 @@ describe("Recommendation engine (unit)", () => {
 });
 
 describe("Recommendation routes (integration)", () => {
-  let app, mongoServer, sessionUser;
-
-  before(async () => {
-    mongoServer = await MongoMemoryServer.create();
-    await mongoose.connect(mongoServer.getUri());
-    await Preference.init();
-  });
-
-  after(async () => {
-    await mongoose.disconnect();
-    await mongoServer.stop();
-  });
+  let agent;
 
   beforeEach(async () => {
-    await Promise.all([Destination.deleteMany({}), Preference.deleteMany({}), User.deleteMany({}), VisitedPlaces.deleteMany({})]);
-    await User.create({ username: "alice", email: "alice@example.com", password: "x" });
-    sessionUser = { id: new mongoose.Types.ObjectId().toString(), username: "alice", email: "alice@example.com" };
-
-    const authModule = require("../src/middleware/auth");
-    sinon.stub(authModule, "ensureAuthenticated").callsFake((req, res, next) => {
-      if (!sessionUser) return res.redirect("/login");
-      req.user = sessionUser;
-      next();
-    });
-    delete require.cache[require.resolve("../src/routes/recommendations")];
-    const routes = require("../src/routes/recommendations");
-
-    app = express();
-    app.use(express.json());
-    app.use(express.urlencoded({ extended: true }));
-    app.set("view engine", "ejs");
-    app.set("views", path.join(__dirname, "..", "src", "views"));
-    app.use("/", routes);
+    await resetDb();
+    agent = await signUp("alice");
   });
-
-  afterEach(() => sinon.restore());
 
   const seed = () =>
     Destination.insertMany([
@@ -144,7 +105,7 @@ describe("Recommendation routes (integration)", () => {
 
   it("GET /api/recommendations returns cold-start results by rating", async () => {
     await seed();
-    const res = await request(app).get("/api/recommendations").expect(200);
+    const res = await agent.get("/api/recommendations").expect(200);
     expect(res.body.success).to.equal(true);
     expect(res.body.coldStart).to.equal(true);
     expect(res.body.recommendations[0].name).to.equal("Manali");
@@ -152,7 +113,7 @@ describe("Recommendation routes (integration)", () => {
 
   it("POST /recommendations/preferences saves preferences and personalises results", async () => {
     await seed();
-    await request(app)
+    await agent
       .post("/recommendations/preferences")
       .type("form")
       .send("categories=beach&budget=low&preferredSeasons=winter&preferredActivities=beach_relaxation&categories=not_a_category")
@@ -163,7 +124,7 @@ describe("Recommendation routes (integration)", () => {
     expect(pref.categories).to.deep.equal(["beach"]);
     expect(pref.budget).to.equal("low");
 
-    const res = await request(app).get("/api/recommendations").expect(200);
+    const res = await agent.get("/api/recommendations").expect(200);
     expect(res.body.coldStart).to.equal(false);
     expect(res.body.recommendations[0].name).to.equal("Goa");
   });
@@ -173,7 +134,7 @@ describe("Recommendation routes (integration)", () => {
     await VisitedPlaces.create({ username: "alice", visited: ["Goa"] });
     await User.updateOne({ username: "alice" }, { favorites: [jaipur._id] });
 
-    const res = await request(app).get("/api/recommendations").expect(200);
+    const res = await agent.get("/api/recommendations").expect(200);
     const names = res.body.recommendations.map((d) => d.name);
     expect(names).to.not.include("Goa");
     expect(names[0]).to.equal("Jaipur");
@@ -181,7 +142,7 @@ describe("Recommendation routes (integration)", () => {
 
   it("GET /recommendations renders the page", async () => {
     await seed();
-    const res = await request(app).get("/recommendations").expect(200);
+    const res = await agent.get("/recommendations").expect(200);
     expect(res.text).to.include("Recommended for you");
     expect(res.text).to.include("Manali");
   });

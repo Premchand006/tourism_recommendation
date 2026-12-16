@@ -8,14 +8,12 @@
   const request = require("supertest");
   const express = require("express");
   const session = require("express-session");
-  const mongoose = require("mongoose");
-  const { MongoMemoryServer } = require("mongodb-memory-server");
   const sinon = require("sinon");
   const Booking = require("../src/models/Booking");
   const Destination = require("../src/models/Destination");
   
   describe("Booking Routes", () => {
-    let app, mongoServer;
+    let app;
   
     // Mock the ensureAuthenticated middleware
     const mockEnsureAuthenticated = (req, res, next) => {
@@ -25,16 +23,7 @@
       next();
     };
   
-    before(async () => {
-      mongoServer = await MongoMemoryServer.create();
-      const uri = mongoServer.getUri();
-      await mongoose.connect(uri);
-    });
   
-    after(async () => {
-      await mongoose.disconnect();
-      await mongoServer.stop();
-    });
   
     beforeEach(async () => {
       await Booking.deleteMany({});
@@ -59,6 +48,8 @@
       sinon.stub(authModule, "ensureAuthenticated").callsFake(mockEnsureAuthenticated);
   
       // Require bookingRoutes after stubbing
+      // The shared app may already have loaded the router with the real guard.
+      delete require.cache[require.resolve("../src/routes/booking")];
       const bookingRoutes = require("../src/routes/booking");
       app.use("/booking", bookingRoutes);
     });
